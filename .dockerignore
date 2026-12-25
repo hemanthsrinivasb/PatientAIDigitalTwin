@@ -1,0 +1,17 @@
+**/.git
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+.venv
+venv
+var
+backups
+data
+vector_db
+*.db
+**/.env
+tests
+evaluation
+frontend/test-results
+frontend/e2e

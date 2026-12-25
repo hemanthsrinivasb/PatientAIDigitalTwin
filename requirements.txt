@@ -1,0 +1,33 @@
+# Document Extraction
+pymupdf
+python-docx
+
+# OCR Processing
+easyocr
+Pillow
+
+# Text Processing and Chunking
+nltk
+
+# Testing
+pytest
+reportlab
+opencv-python-headless
+
+# Database ORM
+sqlalchemy>=2.0,<3.0
+alembic
+
+#Enocding 
+ftfy>=6.2,<7.0
+
+chromadb
+numpy
+scikit-learn
+
+# Hybrid search and OpenAI HTTP calls
+rank_bm25
+requests
+
+# Local embeddings and cross-encoder re-ranking
+sentence-transformers

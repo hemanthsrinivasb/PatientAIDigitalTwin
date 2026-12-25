@@ -1,0 +1,15 @@
+# Team6_12Nov26FDE_HYD
+
+## PYTHON VIRTUAL ENV
+- python -m venv venv
+- .\venv\Scripts\activate.bat
+
+## Installation and Freezing requirements
+- Installation - pip install -r requirements.txt
+- freezing - pip freeze>requirements.txt 
+
+## GIT WORKFLOW
+- git pull origin Dev_Document
+- git add .
+- git commit -a -m "<commitmessage>"
+- git push origin Dev_Document

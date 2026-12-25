@@ -1,0 +1,30 @@
+# Optional. Native Windows use needs only scripts\setup.ps1 and scripts\start.ps1.
+# Copy backend/.env.example to backend/.env.docker and fill in the keys first, then:
+#   docker compose --env-file backend/.env.docker up --build
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: healthcare
+      POSTGRES_DB: healthcare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env.docker}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U healthcare]
+      interval: 5s
+      retries: 12
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: backend/.env.docker
+    environment:
+      HEALTHCARE_DATABASE_URL: postgresql+psycopg://healthcare:${POSTGRES_PASSWORD}@database:5432/healthcare
+    depends_on: { database: { condition: service_healthy } }
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [storage:/srv/var]
+  web:
+    build: { context: frontend }
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  database:
+  storage:

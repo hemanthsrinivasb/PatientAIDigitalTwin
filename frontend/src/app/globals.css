@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Colours come from the H&E stain used on pathology slides:
+   haematoxylin (blue-violet) marks what is confirmed, eosin (pink) draws the eye.
+   "deep" and "tip" stay dark in both themes; everything else has a light and a dark value. */
+@theme {
+  --color-ink: #1b1840;
+  --color-deep: #17143a;
+  --color-tip: #17143a;
+  --color-haem: #4b45a8;
+  --color-haem-soft: #e6e5f6;
+  --color-action: #4b45a8;
+  --color-action-hover: #3d3893;
+  --color-eosin: #d6467c;
+  --color-eosin-text: #b02a5d;
+  --color-eosin-soft: #fbe6ee;
+  --color-alert: #b02a5d;
+  --color-glass: #f1f2fb;
+  --color-surface: #ffffff;
+  --color-line: #dcdff0;
+  --color-edge: #8d91ad;
+  --color-muted: #5b5e7e;
+  --color-ok: #1b6f53;
+  --color-ok-soft: #dff2ea;
+  --color-warn: #8a5200;
+  --color-warn-soft: #fcefd7;
+  --color-danger: #ae231b;
+  --color-danger-soft: #fbe5e3;
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+:root { color-scheme: light; }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #efeefd;
+  --color-deep: #0c0a1f;
+  --color-tip: #37326b;
+  --color-haem: #aaa3ff;
+  --color-haem-soft: #2b2760;
+  --color-action: #655cdf;
+  --color-action-hover: #766df0;
+  --color-eosin: #f36a9f;
+  --color-eosin-text: #ff9fc3;
+  --color-eosin-soft: #431c38;
+  --color-glass: #110f28;
+  --color-surface: #1b1838;
+  --color-line: #322d5c;
+  --color-edge: #6f6b9c;
+  --color-muted: #aeabd0;
+  --color-ok: #74dab3;
+  --color-ok-soft: #14382d;
+  --color-warn: #f5c274;
+  --color-warn-soft: #3d2c14;
+  --color-danger: #ff9d94;
+  --color-danger-soft: #451c20;
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-glass); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-eosin); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-action); color: white; }
+  option { background: var(--color-surface); color: var(--color-ink); }
+}
+
+/* A value nobody has checked yet is always drawn with a dashed edge. */
+@utility unverified { border: 1.5px dashed color-mix(in srgb, var(--color-muted) 60%, transparent); }
+@utility verified { border: 1.5px solid var(--color-haem); }
+
+
+/* Buttons, tabs and switches give a little under a press and spring back. */
+@utility press {
+  transition: scale 0.45s var(--ease-spring), color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+  &:active:not(:disabled) { scale: 0.95; transition-duration: 0.07s, 0.2s, 0.2s, 0.2s, 0.2s, 0.2s; }
+}
+/* A tick that draws itself, for things that worked. */
+@utility tick-draw { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 0.5s 0.15s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+/* Admin tables become one card per row on a phone. Each cell shows its column name. */
+@utility stack-table {
+  @media (width < 40rem) {
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & table, & tbody, & tr, & td { display: block; min-width: 0 !important; width: 100%; }
+    & tbody { border: 0; display: grid; gap: 0.75rem; }
+    & tbody > tr { border: 1px solid var(--color-line) !important; border-radius: 0.9rem; padding: 0.6rem 0.9rem; background: var(--color-surface); }
+    & td { padding: 0.3rem 0 !important; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; overflow-wrap: anywhere; }
+    & td[data-label=""] { grid-template-columns: 1fr; }
+    & td::before { content: attr(data-label); font-size: 0.875rem; font-weight: 600; color: var(--color-muted); }
+    & td[data-label=""]::before { display: none; }
+  }
+}
+/* Events on the timeline come in as they scroll into view. */
+@utility reveal-on-scroll {
+  @supports (animation-timeline: view()) {
+    animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%;
+  }
+}
+
+.prose-answer p { margin: 0 0 0.7em; }
+.prose-answer ul, .prose-answer ol { margin: 0 0 0.7em 1.2em; list-style: revert; }
+.prose-answer > :last-child { margin-bottom: 0; }
+
+@keyframes rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes grow-line { from { scale: 1 0; } }
+@keyframes dot { 0%, 80%, 100% { translate: 0 0; opacity: 0.35; } 40% { translate: 0 -5px; opacity: 1; } }
+.typing > span { animation: dot 1.2s ease-in-out infinite; } .typing > span:nth-child(2) { animation-delay: 0.15s; } .typing > span:nth-child(3) { animation-delay: 0.3s; }
+.grow-line { transform-origin: top; animation: grow-line 1.2s cubic-bezier(0.3, 0.8, 0.3, 1) backwards; }
+@keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes pulse-ring { from { scale: 0.9; opacity: 0.55; } to { scale: 2.6; opacity: 0; } }
+/* Where the body was touched; a pin landing; a map place landing; a section the guide jumped to. */
+@keyframes ripple { from { scale: 0.15; opacity: 1; } to { scale: 1.5; opacity: 0; } }
+.ripple { animation: ripple 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes pin-in { from { scale: 0; } }
+.pin-in { animation: pin-in 0.5s var(--ease-spring) backwards; }
+@keyframes drop-in { from { opacity: 0; translate: 0 -26px; } }
+.drop-in { animation: drop-in 0.5s var(--ease-spring) backwards; }
+@keyframes arrive { 0%, 60% { outline-color: var(--color-eosin); } 100% { outline-color: transparent; } }
+.arrived { outline: 3px solid transparent; outline-offset: 4px; animation: arrive 2.4s ease-out; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes nudge { 0%, 88%, 100% { rotate: 0deg; } 90%, 94% { rotate: 14deg; } 92%, 96% { rotate: -12deg; } }
+.breathe { animation: breathe 1.6s ease-in-out infinite; }
+.pulse-ring { animation: pulse-ring 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+.nudge { animation: nudge 6s ease-in-out infinite; transform-origin: 50% 10%; }
+.skeleton { background: linear-gradient(100deg, var(--color-line) 35%, color-mix(in srgb, var(--color-haem) 22%, var(--color-surface)) 50%, var(--color-line) 65%) 0 0 / 200% 100%; animation: shimmer 1.5s linear infinite; }
+
+/* The new theme spreads out from the switch that was pressed. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .pulse-ring, .ripple { display: none; }
+  .arrived { outline-color: var(--color-eosin); }
+  .tick-draw { stroke-dashoffset: 0; }
+  .reveal-on-scroll { animation: none; }
+}
+
+/* Places on the nearby map. Pink: the specialty is named. Violet: a clinic or hospital without it. */
+.map-pin { display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; rotate: -45deg; border: 3px solid white; background: var(--color-haem); box-shadow: 0 2px 6px rgb(23 20 58 / 0.45); }
+.map-pin[data-match="true"] { background: #d6467c; }
+.map-pin[data-match="false"] { background: #7d79b8; }
+.map-here { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid white; background: #17143a; box-shadow: 0 0 0 6px rgb(75 69 168 / 0.3); }
+.leaflet-container { font: inherit; background: var(--color-glass); }
+[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9); }
+[data-theme="dark"] .leaflet-bar a, [data-theme="dark"] .leaflet-container .leaflet-control-attribution { background: var(--color-surface); color: var(--color-ink); }
+[data-theme="dark"] .leaflet-container .leaflet-control-attribution a { color: var(--color-haem); }

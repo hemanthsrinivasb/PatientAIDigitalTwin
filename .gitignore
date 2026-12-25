@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# SQLite
+*.db
+*.sqlite
+*.sqlite3
+
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Environment Variables
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Python caches anywhere
+**/__pycache__/
+**/*.pyc
+
+# Document Data
+
+# Uploads are patient data: only the sample files are tracked
+data/input/*
+!data/input/patient.pdf
+!data/input/patient.docx
+!data/input/sprint2/
+!data/input/sprint2/*
+data/sanitized/
+
+# Ignore processed documents and generated chunks
+data/processed/
+
+# ChromaDB persistent storage
+vector_db/
+
+# Exported health summaries and database migration files
+data/exports/
+*.migrating
+
+# Vector store copied from another machine, kept as a backup
+vector_db_backup/
+
+# OCR detector weights: over the git server 50 MiB push limit
+model_ocr/craft_mlt_25k.pth
+
+# Web platform: local database, encrypted uploads, logs and run state
+var/
+backups/
+frontend/node_modules/
+frontend/.next/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
+!.env.example

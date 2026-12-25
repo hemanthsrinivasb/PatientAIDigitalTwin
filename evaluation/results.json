@@ -1,0 +1,203 @@
+{
+  "corpus_chunks": 60,
+  "questions": 20,
+  "embedding_model": "local:sentence-transformers/all-MiniLM-L6-v2",
+  "metrics": {
+    "BM25": {
+      "P@1": 0.55,
+      "P@5": 0.17,
+      "R@5": 0.592,
+      "MRR": 0.6,
+      "NDCG@5": 0.544
+    },
+    "Vector (word hashing, old)": {
+      "P@1": 0.3,
+      "P@5": 0.13,
+      "R@5": 0.458,
+      "MRR": 0.416,
+      "NDCG@5": 0.374
+    },
+    "Vector (MiniLM)": {
+      "P@1": 0.65,
+      "P@5": 0.26,
+      "R@5": 0.942,
+      "MRR": 0.787,
+      "NDCG@5": 0.815
+    },
+    "RRF": {
+      "P@1": 0.55,
+      "P@5": 0.26,
+      "R@5": 0.908,
+      "MRR": 0.725,
+      "NDCG@5": 0.746
+    },
+    "RRF + ms-marco-MiniLM-L6-v2": {
+      "P@1": 0.8,
+      "P@5": 0.25,
+      "R@5": 0.917,
+      "MRR": 0.872,
+      "NDCG@5": 0.827
+    },
+    "RRF + ms-marco-MiniLM-L12-v2": {
+      "P@1": 0.8,
+      "P@5": 0.27,
+      "R@5": 0.967,
+      "MRR": 0.872,
+      "NDCG@5": 0.862
+    },
+    "RRF + MedCPT-Cross-Encoder": {
+      "P@1": 0.65,
+      "P@5": 0.24,
+      "R@5": 0.867,
+      "MRR": 0.756,
+      "NDCG@5": 0.726
+    }
+  },
+  "latency_ms_per_question": {
+    "BM25": 1.6,
+    "Vector (MiniLM)": 14.8,
+    "RRF + ms-marco-MiniLM-L6-v2": 491.9,
+    "RRF + ms-marco-MiniLM-L12-v2": 857.5,
+    "RRF + MedCPT-Cross-Encoder": 2471.8
+  },
+  "score_ranges": {
+    "cross-encoder/ms-marco-MiniLM-L6-v2": {
+      "lowest_best_relevant": -11.005,
+      "median_best_relevant": -4.534,
+      "highest_out_of_scope": -9.837,
+      "out_of_scope": [
+        -11.17,
+        -10.9,
+        -9.84,
+        -11.01,
+        -10.48
+      ]
+    },
+    "cross-encoder/ms-marco-MiniLM-L12-v2": {
+      "lowest_best_relevant": -10.897,
+      "median_best_relevant": -2.944,
+      "highest_out_of_scope": -9.98,
+      "out_of_scope": [
+        -11.22,
+        -11.1,
+        -9.98,
+        -11.09,
+        -10.07
+      ]
+    },
+    "ncbi/MedCPT-Cross-Encoder": {
+      "lowest_best_relevant": 0.0,
+      "median_best_relevant": 0.993,
+      "highest_out_of_scope": 0.003,
+      "out_of_scope": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "ranking_changes": [
+    {
+      "question": "What was my primary diagnosis?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "Which lung infection was I admitted with?",
+      "first_relevant_rank_before": 2,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What drugs was I told to take at home?",
+      "first_relevant_rank_before": 3,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "How often should I take metformin?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What were my latest sugar test results?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "Is my bad cholesterol high?",
+      "first_relevant_rank_before": 2,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "Were there signs of infection in my blood work?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What was my blood pressure at the follow-up visit?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 2
+    },
+    {
+      "question": "Summarize the consultation after my discharge.",
+      "first_relevant_rank_before": 2,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "When should I come back to the clinic after leaving hospital?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What warning symptoms mean I must return urgently?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "Do I have any drug allergies?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What past illnesses and operations have I had?",
+      "first_relevant_rank_before": 2,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "How was I treated in hospital?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What lifestyle advice was I given at the follow-up visit?",
+      "first_relevant_rank_before": 6,
+      "first_relevant_rank_after": 4
+    },
+    {
+      "question": "Why was I referred to a diet specialist?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What is my haemoglobin?",
+      "first_relevant_rank_before": 4,
+      "first_relevant_rank_after": 5
+    },
+    {
+      "question": "Are my iron stores low?",
+      "first_relevant_rank_before": 1,
+      "first_relevant_rank_after": 1
+    },
+    {
+      "question": "What is my thyroid result?",
+      "first_relevant_rank_before": 2,
+      "first_relevant_rank_after": 2
+    },
+    {
+      "question": "What did I complain of at the consultation?",
+      "first_relevant_rank_before": 4,
+      "first_relevant_rank_after": 1
+    }
+  ]
+}
