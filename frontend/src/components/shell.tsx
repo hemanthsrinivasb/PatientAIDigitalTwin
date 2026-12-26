@@ -134,7 +134,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/app" className="press px-1 lg:hidden"><Logo /></Link>
           <div className="flex items-center gap-1 lg:pointer-events-auto lg:rounded-full lg:bg-surface/90 lg:p-1 lg:shadow-[0_6px_24px_-10px_rgb(10_8_32/0.35)] lg:backdrop-blur">
             <ThemeSwitch className="hover:bg-haem-soft" />
-            <Link href="/app/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="press relative grid size-11 place-items-center rounded-full hover:bg-haem-soft"><Bell className={clsx("size-5", unread > 0 && "nudge")} />{unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-eosin-text px-1 text-xs font-bold text-white dark:text-deep">{unread > 99 ? "99+" : unread}</span>}</Link>
+            <Link href="/app/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="press relative grid size-11 place-items-center rounded-full hover:bg-haem-soft"><Bell className="size-5" />{unread > 0 && <span aria-hidden data-unread-dot className="blink absolute right-2 top-2 size-3 rounded-full border-2 border-surface bg-signal" />}</Link>
             <Me_ me={me} />
           </div>
         </header>

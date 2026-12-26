@@ -29,6 +29,7 @@
   --color-warn-soft: #faecd2;
   --color-danger: #ae231b;
   --color-danger-soft: #fae2df;
+  --color-signal: #e5251b;
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --font-display: "Mona Sans Variable", system-ui, sans-serif;
   --radius-panel: 1.6rem;
@@ -58,6 +59,7 @@
   --color-warn-soft: #3b2a14;
   --color-danger: #ff9d94;
   --color-danger-soft: #431b20;
+  --color-signal: #ff3b30;
 }
 
 @layer base {
@@ -136,6 +138,9 @@
 .breathe { animation: breathe 1.6s ease-in-out infinite; }
 .pulse-ring { animation: pulse-ring 1.9s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
 .nudge { animation: nudge 6s ease-in-out infinite; transform-origin: 50% 10%; }
+/* Unread news: the dot on the bell goes on and off. */
+@keyframes blink { 0%, 45% { opacity: 1; } 55%, 90% { opacity: 0.12; } 100% { opacity: 1; } }
+.blink { animation: blink 1.4s ease-in-out infinite; }
 .skeleton { background: linear-gradient(100deg, var(--color-line) 35%, color-mix(in srgb, var(--color-haem) 22%, var(--color-surface)) 50%, var(--color-line) 65%) 0 0 / 200% 100%; animation: shimmer 1.5s linear infinite; }
 
 /* The new theme spreads out from the switch that was pressed. */

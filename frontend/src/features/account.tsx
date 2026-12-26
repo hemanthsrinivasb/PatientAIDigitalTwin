@@ -1,6 +1,6 @@
 "use client";
 import { QRCodeSVG } from "qrcode.react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Empty, Field, Input, Load, Modal, Notice, PageHead, Pager, Section, Select, Switch, Textarea, toneOf } from "@/components/ui";
 import { ThemeChoices } from "@/components/theme-switch";
 import { api } from "@/lib/api";
@@ -41,11 +41,19 @@ export function Consent() {
 }
 
 type Notice_ = { id: number; title: string; message: string; status: string; created_at: string };
+/** The messages are shown in full, so seeing them is reading them: after a moment the page on screen is marked as read. */
+const READING_MS = 1500;
 export function Notifications() {
   const [offset, setOffset] = useState(0), query = useGet<Paged<Notice_> & { unread: number }>(`/notifications?limit=20&offset=${offset}`);
   const read = useAction((ids: number[] | null) => api("/notifications/read", "POST", { ids }));
-  return <><PageHead title="Notifications">{!!query.data?.unread && <Button variant="quiet" busy={read.isPending} onClick={() => read.mutate(null)}>Mark all as read</Button>}</PageHead>
-    <Section><Load query={query}>{(p) => p.items.length ? <><ul className="divide-y divide-line">{p.items.map((n) => <li key={n.id} className="flex gap-3 py-3 first:pt-0"><span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${n.status === "UNREAD" ? "bg-eosin" : "bg-line"}`} /><div className="grow"><p className="font-semibold">{n.title}{n.status === "UNREAD" && <span className="sr-only"> (unread)</span>}</p><p>{n.message}</p><p className="text-sm text-muted">{moment(n.created_at)}</p></div>{n.status === "UNREAD" && <Button small variant="ghost" onClick={() => read.mutate([n.id])}>Mark as read</Button>}</li>)}</ul><Pager page={p} onChange={setOffset} /></> : <Empty>Nothing yet. News about appointments, documents and referrals arrives here.</Empty>}</Load></Section></>;
+  const mark = read.mutate, fresh = (query.data?.items ?? []).filter((n) => n.status === "UNREAD").map((n) => n.id).join();
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = setTimeout(() => mark(fresh.split(",").map(Number)), READING_MS);
+    return () => clearTimeout(timer);
+  }, [fresh, mark]);
+  return <><PageHead title="Notifications">{(query.data?.unread ?? 0) > (fresh ? fresh.split(",").length : 0) && <Button variant="quiet" busy={read.isPending} onClick={() => read.mutate(null)}>Mark all as read</Button>}</PageHead>
+    <Section><Load query={query}>{(p) => p.items.length ? <><ul className="divide-y divide-line">{p.items.map((n) => <li key={n.id} className="flex gap-3 py-3 first:pt-0"><span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full bg-signal transition-opacity duration-700 ${n.status === "UNREAD" ? "" : "opacity-0"}`} /><div className="grow"><p className="font-semibold">{n.title}{n.status === "UNREAD" && <span className="sr-only"> (unread)</span>}</p><p>{n.message}</p><p className="text-sm text-muted">{moment(n.created_at)}</p></div></li>)}</ul><Pager page={p} onChange={setOffset} /></> : <Empty>Nothing yet. News about appointments, documents and referrals arrives here.</Empty>}</Load></Section></>;
 }
 
 function ProfileForm() {
