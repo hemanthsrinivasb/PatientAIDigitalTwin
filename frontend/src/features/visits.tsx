@@ -54,7 +54,7 @@ export function AppointmentRow({ a }: { a: Appointment }) {
   const future = new Date(a.date) > new Date(), changeable = future && ["PENDING", "APPROVED"].includes(a.status);
   return (
     <li className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0">
-      <div className="flex gap-4"><div className="w-24 shrink-0 font-display leading-tight"><b className="block text-lg tabular-nums">{new Date(a.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</b><span className="text-sm text-muted">{day(a.date)}</span></div>
+      <div className="flex gap-5"><div className="w-28 shrink-0 leading-tight"><b className="wide block text-3xl leading-none tabular-nums">{new Date(a.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</b><span className="mt-1.5 block text-sm text-muted">{day(a.date)}</span></div>
         <div>{me.role === "PATIENT" ? <p className="font-semibold">{a.doctor}</p> : a.consent && ["APPROVED", "CONSULTING", "COMPLETED"].includes(a.status) ? <Link href={`/app/patients/${a.patient_id}`} className="font-semibold text-haem hover:underline">{a.patient}</Link> : <p className="font-semibold">{a.patient}</p>}
           <p className="text-muted">{me.role === "DOCTOR" ? a.reason ?? "Consent withdrawn, details hidden" : `${me.role === "PATIENT" ? words(a.specialty) : a.doctor}. ${a.reason ?? ""}`}</p>{a.needs_rebooking && <p className="font-semibold text-warn">The doctor&apos;s hours changed. Please choose a new time.</p>}</div></div>
       <div className="flex flex-wrap items-center gap-2"><Badge tone={toneOf(a.status)}>{a.status === "CONSULTING" ? "In consultation" : words(a.status)}</Badge>
@@ -86,7 +86,7 @@ export function Appointments() {
     <PageHead title="Appointments">{me.role === "PATIENT" && <Link href="/app/nearby" className={buttonClass("quiet")}><MapPin className="size-4" />Nearby doctors</Link>}{me.role === "PATIENT" && <Button onClick={() => setOpen(true)}><CalendarPlus className="size-4" />Book an appointment</Button>}{me.role === "DOCTOR" && me.verified && <Button variant="quiet" onClick={() => setOpen(true)}>Set your hours</Button>}</PageHead>
     <Tabs label="Show" value={view} onChange={(v) => { setView(v); setOffset(0); }} options={[["upcoming", "Upcoming"], ["all", "All"]]} />
     <Section><Load query={query}>{(p) => p.items.length ? <><ul className="divide-y divide-line">{p.items.map((a) => <AppointmentRow key={a.appointment_id} a={a} />)}</ul><Pager page={p} onChange={setOffset} /></> : <Empty>{view === "upcoming" ? "No upcoming appointments." : "No appointments yet."}</Empty>}</Load></Section>
-    {!!waiting.data?.length && <Section title="Waitlist" className="mt-5"><ul className="divide-y divide-line">{waiting.data.map((w) => <li key={w.waitlist_id} className="flex items-center justify-between py-2"><span>{w.doctor}, {day(w.day)}</span><Button small variant="ghost" onClick={() => leave.mutate(w.waitlist_id)}>Leave waitlist</Button></li>)}</ul></Section>}
+    {!!waiting.data?.length && <Section plain title="Waitlist" className="mt-8"><ul className="divide-y divide-line">{waiting.data.map((w) => <li key={w.waitlist_id} className="flex items-center justify-between py-2"><span>{w.doctor}, {day(w.day)}</span><Button small variant="ghost" onClick={() => leave.mutate(w.waitlist_id)}>Leave waitlist</Button></li>)}</ul></Section>}
     {open && (me.role === "PATIENT" ? <Booking specialty={asked} onClose={() => setOpen(false)} /> : <Availability onClose={() => setOpen(false)} />)}
   </>;
 }
@@ -100,12 +100,12 @@ function Checks({ checks, patient }: { checks: Check[]; patient: Profile }) {
   // The newest mark of each place: checks come newest first.
   const seen = new Set<string>(), places = checks.flatMap((c) => c.places).filter((p) => { const key = placeName(p); return seen.has(key) ? false : seen.add(key); });
   return <div><h3 className="mb-2">What the patient marked and described</h3>
-    <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">{places.length > 0 && <Human age={patient.age} gender={patient.gender} markers={placeMarkers(places)} selected={selected} onSelect={(id) => setSelected(id === selected ? null : id)} className="h-80 rounded-[10px] bg-glass" />}
+    <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">{places.length > 0 && <Human age={patient.age} gender={patient.gender} markers={placeMarkers(places)} selected={selected} onSelect={(id) => setSelected(id === selected ? null : id)} dark scan="survey" className="stage h-80 overflow-hidden rounded-2xl" />}
       <ul className="space-y-3">{checks.map((c) => <li key={c.analysis_id} className="unverified rounded-md px-3 py-2">{c.places.length > 0 && <p className="font-semibold">{c.places.map((p) => `${placeName(p)}, ${p.severity.toLowerCase()}`).join("; ").replace(/^./, (x) => x.toUpperCase())}</p>}{c.symptoms && <p>{c.symptoms}</p>}<p className="text-sm text-muted">Reported by the patient or care team, {moment(c.at)}</p>{c.emergency && <Badge tone="danger">Emergency advice was shown</Badge>}</li>)}</ul></div></div>;
 }
 export function BriefView({ patientId, appointmentId }: { patientId: number; appointmentId?: number }) {
   const query = useGet<Brief>(`/patients/${patientId}/brief${appointmentId ? `?appointment_id=${appointmentId}` : ""}`);
-  const lines = (list: Line[], none: string) => list.length ? <ul className="space-y-1.5">{list.map((l, i) => <li key={i} className={`rounded-md px-3 py-1.5 ${l.verified ? "border-l-[3px] border-haem bg-glass" : "unverified"}`}>{l.text}<span className="block text-sm text-muted">{l.source}</span></li>)}</ul> : <p className="text-muted">{none}</p>;
+  const lines = (list: Line[], none: string) => list.length ? <ul className="space-y-1.5">{list.map((l, i) => <li key={i} className={`rounded-md px-3 py-1.5 ${l.verified ? "bg-glass" : "unverified"}`}>{l.text}<span className="block text-sm text-muted">{l.source}</span></li>)}</ul> : <p className="text-muted">{none}</p>;
   return <Load query={query} rows={6}>{(b) => (
     <div className="space-y-5">
       <div><h2 className="text-xl">{b.patient.first_name} {b.patient.last_name}</h2><p className="text-muted">{[b.patient.age && `${b.patient.age} years`, words(b.patient.gender), b.patient.mrn].filter(Boolean).join(", ")}</p>{b.reason && <p className="mt-2"><b>Reason for visit:</b> {b.reason}</p>}</div>

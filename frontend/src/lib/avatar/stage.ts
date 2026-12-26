@@ -7,6 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Side, Spot } from "./body";
 import type { Tone } from "./person";
+import { type ScanKind, scanUniforms, survey } from "./scan";
 
 interface Entry { height: number; outfit: string; normal: string; shoes: string; hair: string; hairColour: string; brows: string; skin: string; sites: Record<string, { bone: string; at: [number, number, number] }> }
 export interface Pinned { x: number; y: number; behind: boolean }
@@ -44,6 +45,8 @@ export class AvatarStage {
   private skins: SkinnedMesh[] = []; private hair: MeshStandardMaterial | null = null;
   private wave = { at: -10 }; private smile = 0; private blinkAt = 1.5; private reveal = 0;
   private size = { w: 1, h: 1 };
+  // The survey look. 1 and above: all natural. 0 and below: all contour lines. Between: the scan line, as a share of the height.
+  private scan = scanUniforms(); private level = { now: 1.15, goal: 1.15 }; private halo: Mesh;
   onFrame: (place: (target: Target) => Pinned | null) => void = () => {};
 
   constructor(private canvas: HTMLCanvasElement, private still: boolean) {
@@ -70,7 +73,9 @@ export class AvatarStage {
     this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = 0.001;
     this.ring = new Mesh(new RingGeometry(0.4, 0.412, 96), new MeshBasicMaterial({ color: "#ff7fae", transparent: true, opacity: 0, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
-    this.scene.add(this.floor, this.ring);
+    this.halo = new Mesh(new RingGeometry(0.44, 0.446, 128), new MeshBasicMaterial({ color: "#8ff3dc", transparent: true, opacity: 0, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
+    this.halo.rotation.x = -Math.PI / 2;
+    this.scene.add(this.floor, this.ring, this.halo);
   }
 
   private async texture(name: string, colour = true) {
@@ -98,6 +103,9 @@ export class AvatarStage {
       brows: new MeshStandardMaterial({ map: brows, color: strands, roughness: 0.9, transparent: true, depthWrite: false, clippingPlanes: planes }),
       lashes: new MeshStandardMaterial({ map: lashes, color: "#1a1212", roughness: 0.9, ...cutout }),
     };
+    const looks: Record<string, ScanKind> = { hair: "strands", brows: "none", lashes: "none" };
+    for (const [name, material] of Object.entries(paint)) survey(material, looks[name] ?? "body", this.scan);
+    this.scan.uTall.value = entry.height;
     this.hair = paint.hair;
     model.scene.traverse((node) => {
       if (node instanceof Bone) this.bones[node.name] = node;
@@ -252,6 +260,12 @@ export class AvatarStage {
   }
   greet() { if (this.time - this.wave.at > 2.4) this.wave.at = this.time; }
   pointer(x: number, y: number) { this.look.tx = clamp(x, -1, 1); this.look.ty = clamp(y, -1, 1); }
+  /** Where the scan line stands: 0 surveys the whole body, 1 shows it as it is. */
+  setScan(level: number, now = false) {
+    this.level.goal = clamp(level, -0.05, 1) >= 1 ? 1.15 : level <= 0 ? -0.05 : level;
+    if (now) this.level.now = this.level.goal;
+    this.once();
+  }
   setSmile(on: boolean) { this.smile = on ? 1 : 0; }
   hold(on: boolean) { this.yaw.held = on; }
   turn(by: number) { this.yaw.goal += by; if (!this.yaw.held) this.yaw.speed = 0; this.once(); }
@@ -261,7 +275,7 @@ export class AvatarStage {
   /** One picture, for people who asked for less motion. */
   once() {
     if (!this.still || !this.entry || this.gone) return;
-    this.yaw.now = this.yaw.goal; this.view.distance = this.view.far;
+    this.yaw.now = this.yaw.goal; this.view.distance = this.view.far; this.level.now = this.level.goal;
     this.draw(0); this.draw(0);
   }
   private tick = (now: number) => {
@@ -329,6 +343,14 @@ export class AvatarStage {
     this.ring.position.y = shown ? level : 0.004;
     this.ring.scale.setScalar((shown ? 0.95 : 1 + ((this.time * 0.35) % 1) * 0.7) * (0.55 + entry.height * 0.25));
     (this.ring.material as MeshBasicMaterial).opacity = shown ? 0.95 : this.still ? 0.35 : (1 - ((this.time * 0.35) % 1)) * 0.5;
+
+    // The scan line glides to its place. It glows while it is on the body.
+    const { scan, level: line } = this;
+    line.now = damp(line.now, line.goal, 3.2, step);
+    const high = line.now * entry.height, on = smoothstep(line.now, 0, 0.04) * (1 - smoothstep(line.now, 1, 1.06));
+    scan.uEdge.value = high; scan.uGlow.value = on; scan.uTurn.value.set(Math.sin(yaw.now), Math.cos(yaw.now));
+    this.halo.position.y = high; this.halo.scale.setScalar(0.55 + entry.height * 0.25);
+    (this.halo.material as MeshBasicMaterial).opacity = on * 0.8 * smoothstep(Math.abs(high - this.camera.position.y), 0.06, 0.25); // seen edge-on it would flicker
 
     this.renderer.render(this.scene, this.camera);
     this.onFrame(this.place);

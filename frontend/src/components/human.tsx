@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { Hand, RotateCcw, RotateCw, ZoomOut } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Figure, Pin, type Marker } from "./figure";
+import { Figure, Pin, type Marker, type Site } from "./figure";
 import { personKey, type Tone, TONES } from "@/lib/avatar/person";
 import type { Side, Spot } from "@/lib/avatar/body";
 import type { AvatarStage, Hit } from "@/lib/avatar/stage";
@@ -11,21 +11,28 @@ import type { AvatarStage, Hit } from "@/lib/avatar/stage";
 export interface HumanHandle { anchor: (region: string, side: Side | null) => Spot | null }
 
 const SWATCH: Record<Tone, string> = { light: "#e8bfa3", medium: "#b57f61", deep: "#6d4333" };
+const levelOf = (scan: "natural" | "survey" | "follow" | number) => (typeof scan === "number" ? scan : scan === "natural" ? 1 : scan === "survey" ? 0 : 0.56);
 const read = () => { try { const t = localStorage.getItem("avatar-tone") as Tone; return TONES.includes(t) ? t : "medium"; } catch { return "medium"; } };
 
 /** The patient as an animated person of their age and gender, with findings pinned to the body. */
-export function Human({ age, gender, markers = [], selected, onSelect, onMark, onReady, own, dark, className, ref }: {
+export function Human({ age, gender, markers = [], selected, onSelect, onMark, onReady, own, dark, scan = "natural", focus, bare, className, ref }: {
   age?: number | null; gender?: string | null; markers?: Marker[]; selected?: string | null; onSelect?: (id: string) => void; own?: boolean; dark?: boolean; className?: string;
   /** Given: a tap marks a place on the body instead of waving. */
   onMark?: (hit: Hit) => void; onReady?: () => void; ref?: React.Ref<HumanHandle>;
+  /** natural: skin and clothes. survey: contour lines. follow: the scan line follows the pointer up and down. A number holds it at that share of the height. */
+  scan?: "natural" | "survey" | "follow" | number;
+  /** Given: the page decides where the camera looks. Null shows the whole body. */
+  focus?: Site | null; /** Without the turn and wave buttons. */ bare?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), stage = useRef<AvatarStage | null>(null);
-  const pins = useRef(new Map<string, HTMLButtonElement>()), live = useRef(markers), drag = useRef<{ x: number; moved: number } | null>(null), told = useRef(onReady);
+  const pins = useRef(new Map<string, HTMLButtonElement>()), live = useRef(markers), drag = useRef<{ x: number; moved: number } | null>(null), told = useRef(onReady), look = useRef(scan), aim = useRef(focus);
   const still = !!useReducedMotion(), key = personKey(age, gender);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading"), [close, setClose] = useState(false), [tone, setTone] = useState<Tone | null>(null);
   const [ripple, setRipple] = useState<{ x: number; y: number; n: number } | null>(null);
   useImperativeHandle(ref, () => ({ anchor: (region, side) => stage.current?.anchor(region, side) ?? null }), []);
   useEffect(() => { told.current = onReady; });
+  useEffect(() => { look.current = scan; stage.current?.setScan(levelOf(scan)); }, [scan]);
+  useEffect(() => { aim.current = focus; if (state === "ready" && focus !== undefined) stage.current?.focus(focus); }, [focus, state]);
   // Also once the points exist: a person who stands still is drawn only when asked.
   useEffect(() => { live.current = markers; if (state === "ready") stage.current?.once(); }, [markers, state]);
 
@@ -52,12 +59,14 @@ export function Human({ age, gender, markers = [], selected, onSelect, onMark, o
       setTone(chosen);
       await person.load(key, chosen);
       if (off) return;
+      person.setScan(levelOf(look.current), true);
       setState("ready"); told.current?.();
       const sizes = new ResizeObserver(() => person.resize()); sizes.observe(holder);
       const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? person.start() : person.stop())); seen.observe(holder);
       const move = (e: PointerEvent) => {
         const area = holder.getBoundingClientRect();
         person.pointer((e.clientX - area.left - area.width / 2) / (innerWidth / 2), (e.clientY - area.top - area.height * 0.2) / (innerHeight / 2));
+        if (look.current === "follow" && e.pointerType === "mouse" && !aim.current) person.setScan(Math.min(0.97, Math.max(0.04, 1 - (e.clientY - area.top - area.height * 0.07) / (area.height * 0.86))));
       };
       if (!still) addEventListener("pointermove", move, { passive: true });
       clean = () => { sizes.disconnect(); seen.disconnect(); removeEventListener("pointermove", move); person.dispose(); stage.current = null; };
@@ -89,7 +98,7 @@ export function Human({ age, gender, markers = [], selected, onSelect, onMark, o
         onPointerCancel={() => { drag.current = null; stage.current?.hold(false); }} />
       {ripple && <span key={ripple.n} aria-hidden className="ripple pointer-events-none absolute size-16 rounded-full border-[3px] border-eosin" style={{ left: ripple.x - 32, top: ripple.y - 32 }} />}
       {state === "ready" && markers.map((m) => <Pin key={m.id} marker={m} on={selected === m.id} dark={dark} onClick={() => pick(m.id)} ref={(node) => { if (node) { pins.current.set(m.id, node); if (!node.style.transform) node.style.visibility = "hidden"; } else pins.current.delete(m.id); }} />)}
-      {state === "ready" && <div className="absolute inset-x-0 bottom-2 flex items-center justify-center gap-2">
+      {state === "ready" && !bare && <div className="absolute inset-x-0 bottom-2 flex items-center justify-center gap-2">
         <div className="flex rounded-full border border-line bg-surface/80 p-1 backdrop-blur">
           <button className={control} aria-label="Turn left" onClick={() => stage.current?.turn(-0.8)}><RotateCw className="size-4" /></button>
           {close ? <button className={control} aria-label="Show the whole body" onClick={() => { stage.current?.focus(null); setClose(false); }}><ZoomOut className="size-4" /></button>

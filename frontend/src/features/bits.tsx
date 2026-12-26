@@ -6,7 +6,7 @@ import { day } from "@/lib/format";
 import type { Item, Series, Source } from "@/lib/types";
 
 export function Verified({ on }: { on: boolean }) {
-  return on ? <span className="inline-flex items-center gap-1 text-sm font-semibold text-haem"><BadgeCheck className="size-4" aria-hidden />Verified</span>
+  return on ? <span className="inline-flex items-center gap-1 text-sm font-semibold text-ok"><BadgeCheck className="size-4" aria-hidden />Verified</span>
     : <span className="inline-flex items-center gap-1 text-sm text-muted"><CircleDashed className="size-4" aria-hidden />Not verified</span>;
 }
 export function SourceLine({ source, when }: { source: Source; when?: string | null }) {
@@ -21,7 +21,7 @@ export function ItemList({ items, keys = [], none, action }: { items: Item[]; ke
   return (
     <ul className="space-y-2">
       {items.map((item) => (
-        <li key={item.id} className={clsx("rounded-lg px-3.5 py-2.5", item.verified ? "border border-line border-l-[3px] border-l-haem" : "unverified")}>
+        <li key={item.id} className={clsx("rounded-xl px-4 py-3", item.verified ? "bg-glass" : "unverified")}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <p className="font-semibold">{item.name} <span className="font-normal">{detailText(item.details, keys)}</span></p><Verified on={item.verified} />
           </div>

@@ -37,7 +37,7 @@ function readable(source: ChatSource) {
 }
 function Matches({ sources }: { sources: ChatSource[] }) {
   const row = (s: ChatSource) => { const { heading, rest } = readable(s); return (
-    <li key={s.ref} className={clsx("rounded-lg px-3.5 py-2.5", /^Unverified|^Patient-confirmed/.test(s.title) || s.type === "chunk" ? "unverified" : "border border-line border-l-[3px] border-l-haem")}>
+    <li key={s.ref} className={clsx("rounded-xl px-4 py-3", /^Unverified|^Patient-confirmed/.test(s.title) || s.type === "chunk" ? "unverified" : "bg-glass")}>
       <p className="font-semibold">{heading}</p>{rest && <p className="whitespace-pre-line">{rest}</p>}<p className="text-sm text-muted">{[heading !== s.title && s.title, s.pages && `page ${s.pages}`, s.date && day(s.date), s.found_by && FOUND[s.found_by]].filter(Boolean).join(", ")}</p></li>); };
   return <div className="prose-records"><p className="mb-3">{sources.length === 1 ? "1 record matches" : `${sources.length} records match`} your question.</p><ul className="space-y-2">{sources.slice(0, 5).map(row)}</ul>
     {sources.length > 5 && <details className="mt-3"><summary className="font-semibold text-haem">Show {sources.length - 5} more</summary><ul className="mt-2 space-y-2">{sources.slice(5).map(row)}</ul></details>}</div>;
@@ -129,7 +129,7 @@ export function Copilot({ patientId }: { patientId: number }) {
           <div className="mb-4"><Notice tone="plain">{!status.data.model_configured ? "No language model is set up, so the copilot lists the matching records instead of writing an answer." : <>Answers list the matching records, because {me.patient_id === patientId ? "you have" : "the patient has"} not allowed records to go to an external language model. {me.patient_id === patientId && <Link href="/app/consent" className="font-semibold underline">Change this under Consent</Link>}</>}</Notice></div>)}
         <div className="grow space-y-5" aria-live="polite">
           {loading ? <Loading /> : !messages.length && (
-            <div className="pt-6"><h2 className="text-2xl">Ask about {me.patient_id === patientId ? "your" : "this patient's"} record</h2><div className="mt-2"><Empty>Every answer points to the document or visit it came from. If the record does not say, the copilot tells you so.</Empty></div>
+            <div className="pt-[4vh]"><h2 className="wide max-w-[14ch] text-[clamp(2.2rem,5vw,4rem)] leading-[0.98]">Ask about {me.patient_id === patientId ? "your" : "this patient's"} record</h2><div className="mt-2"><Empty>Every answer points to the document or visit it came from. If the record does not say, the copilot tells you so.</Empty></div>
               <div className="mt-5 flex flex-wrap gap-2">{IDEAS.map((q) => <button key={q} onClick={() => ask(q)} className="press min-h-11 rounded-full border border-haem/40 bg-surface px-4 py-2 font-semibold text-haem hover:bg-haem-soft">{q}</button>)}</div></div>)}
           {messages.map((m, i) => (m.content || m.urgent) && <Bubble key={`${i}-${m.role}`} message={m} onAgain={i === messages.length - 1 && !stage && lastQuestion ? () => ask(lastQuestion) : undefined} />)}
           <AnimatePresence>{stage && !messages.at(-1)?.content.length || (stage && messages.at(-1)?.role === "user") ? (
@@ -139,11 +139,11 @@ export function Copilot({ patientId }: { patientId: number }) {
               <span aria-hidden className="typing flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="size-1.5 rounded-full bg-haem" />)}</span></motion.div>) : null}</AnimatePresence>
           <div ref={end} />
         </div>
-        <form className="sticky bottom-4 mt-6 rounded-2xl border border-line bg-surface p-2 shadow-lg" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+        <form className="sticky bottom-24 mt-6 rounded-[1.75rem] bg-surface p-2 shadow-[0_24px_60px_-24px_rgb(10_8_32/0.5)] ring-1 ring-line focus-within:ring-2 focus-within:ring-haem lg:bottom-4" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
           {progress !== null && <p className="px-2 pb-1 text-sm text-muted">Attaching, {Math.round(progress * 100)}%</p>}
           <div className="flex items-end gap-2">
             {can("records.write") && <><button type="button" aria-label="Attach a document to the record" className="grid size-11 place-items-center rounded-lg text-haem hover:bg-haem-soft" onClick={() => file.current?.click()}><Paperclip className="size-5" /></button><input ref={file} type="file" className="sr-only" tabIndex={-1} aria-label="Attachment" accept=".pdf,.docx,.png,.jpg,.jpeg" onChange={(e) => attach(e.target.files?.[0])} /></>}
-            <textarea aria-label="Your question" rows={1} maxLength={1000} value={text} placeholder="Ask about the record" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} className={clsx(control, "max-h-40 resize-none border-transparent")} />
+            <textarea aria-label="Your question" rows={1} maxLength={1000} value={text} placeholder="Ask about the record" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} className={clsx(control, "max-h-40 resize-none border-transparent! ring-0!")} />
             {stage ? <Button aria-label="Stop" onClick={() => abort.current?.abort()}><Square className="size-4" /></Button> : <Button type="submit" aria-label="Ask" disabled={text.trim().length < 2}><Send className="size-4" /></Button>}
           </div>
         </form>

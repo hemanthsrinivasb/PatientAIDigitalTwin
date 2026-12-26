@@ -1,67 +1,71 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Colours come from the H&E stain used on pathology slides:
-   haematoxylin (blue-violet) marks what is confirmed, eosin (pink) draws the eye.
+/* Meridian surveys one body the way a map surveys the earth.
+   The colours come from microscope stains: haematoxylin (violet) for structure and actions, eosin (pink) draws the eye,
+   fluorescence (mint) marks what is confirmed or live.
    "deep" and "tip" stay dark in both themes; everything else has a light and a dark value. */
 @theme {
-  --color-ink: #1b1840;
-  --color-deep: #17143a;
-  --color-tip: #17143a;
+  --color-ink: #17132f;
+  --color-deep: #0a0820;
+  --color-tip: #17132f;
   --color-haem: #4b45a8;
-  --color-haem-soft: #e6e5f6;
+  --color-haem-soft: #e5e3f6;
   --color-action: #4b45a8;
-  --color-action-hover: #3d3893;
-  --color-eosin: #d6467c;
-  --color-eosin-text: #b02a5d;
-  --color-eosin-soft: #fbe6ee;
-  --color-alert: #b02a5d;
-  --color-glass: #f1f2fb;
-  --color-surface: #ffffff;
-  --color-line: #dcdff0;
-  --color-edge: #8d91ad;
-  --color-muted: #5b5e7e;
-  --color-ok: #1b6f53;
-  --color-ok-soft: #dff2ea;
-  --color-warn: #8a5200;
-  --color-warn-soft: #fcefd7;
+  --color-action-hover: #373187;
+  --color-eosin: #d63f78;
+  --color-eosin-text: #ab2358;
+  --color-eosin-soft: #fae3ec;
+  --color-alert: #ab2358;
+  --color-fluor: #52e6c4;
+  --color-glass: #f0eff7;
+  --color-surface: #fdfdff;
+  --color-line: #dbd9ea;
+  --color-edge: #8b88a8;
+  --color-muted: #5a5775;
+  --color-ok: #0f6b55;
+  --color-ok-soft: #d8f3ea;
+  --color-warn: #875000;
+  --color-warn-soft: #faecd2;
   --color-danger: #ae231b;
-  --color-danger-soft: #fbe5e3;
+  --color-danger-soft: #fae2df;
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
-  --font-display: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Mona Sans Variable", system-ui, sans-serif;
+  --radius-panel: 1.6rem;
   --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 :root { color-scheme: light; }
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-ink: #efeefd;
-  --color-deep: #0c0a1f;
-  --color-tip: #37326b;
-  --color-haem: #aaa3ff;
-  --color-haem-soft: #2b2760;
-  --color-action: #655cdf;
-  --color-action-hover: #766df0;
-  --color-eosin: #f36a9f;
-  --color-eosin-text: #ff9fc3;
-  --color-eosin-soft: #431c38;
-  --color-glass: #110f28;
-  --color-surface: #1b1838;
-  --color-line: #322d5c;
-  --color-edge: #6f6b9c;
-  --color-muted: #aeabd0;
-  --color-ok: #74dab3;
-  --color-ok-soft: #14382d;
+  --color-ink: #f0eefc;
+  --color-deep: #0a0820;
+  --color-tip: #3a3470;
+  --color-haem: #ada6ff;
+  --color-haem-soft: #28235a;
+  --color-action: #6358e0;
+  --color-action-hover: #7a6ff2;
+  --color-eosin: #ff5c9a;
+  --color-eosin-text: #ff9dc2;
+  --color-eosin-soft: #421a37;
+  --color-glass: #0a0820;
+  --color-surface: #14112f;
+  --color-line: #2b2752;
+  --color-edge: #716da0;
+  --color-muted: #aba8cc;
+  --color-ok: #6fe3c5;
+  --color-ok-soft: #0f3a34;
   --color-warn: #f5c274;
-  --color-warn-soft: #3d2c14;
+  --color-warn-soft: #3b2a14;
   --color-danger: #ff9d94;
-  --color-danger-soft: #451c20;
+  --color-danger-soft: #431b20;
 }
 
 @layer base {
   * { border-color: var(--color-line); }
   html { -webkit-text-size-adjust: 100%; }
   body { background: var(--color-glass); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 680; font-stretch: 108%; letter-spacing: -0.022em; line-height: 1.12; text-wrap: balance; }
+  h1 { font-weight: 760; font-stretch: 116%; letter-spacing: -0.035em; line-height: 1.02; }
   button, [role="button"], select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--color-eosin); outline-offset: 2px; border-radius: 6px; }
@@ -71,7 +75,12 @@
 
 /* A value nobody has checked yet is always drawn with a dashed edge. */
 @utility unverified { border: 1.5px dashed color-mix(in srgb, var(--color-muted) 60%, transparent); }
-@utility verified { border: 1.5px solid var(--color-haem); }
+@utility verified { border: 1.5px solid var(--color-ok); }
+/* Large figures and headlines: the wide, heavy end of the typeface. */
+@utility wide { font-family: var(--font-display); font-stretch: 122%; font-weight: 780; letter-spacing: -0.04em; }
+/* The dark stage a surveyed body stands on. */
+@utility stage { background: radial-gradient(70% 55% at 50% 42%, #2a2169 0%, transparent 72%), radial-gradient(60% 40% at 50% 104%, #5b1f52 0%, transparent 70%), var(--color-deep); color: white; }
+.stage.rounded-panel { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
 
 
 /* Buttons, tabs and switches give a little under a press and spring back. */
@@ -87,7 +96,7 @@
     & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     & table, & tbody, & tr, & td { display: block; min-width: 0 !important; width: 100%; }
     & tbody { border: 0; display: grid; gap: 0.75rem; }
-    & tbody > tr { border: 1px solid var(--color-line) !important; border-radius: 0.9rem; padding: 0.6rem 0.9rem; background: var(--color-surface); }
+    & tbody > tr { border: 1px solid var(--color-line) !important; border-radius: 0.9rem; padding: 0.6rem 0.9rem; background: var(--color-glass); }
     & td { padding: 0.3rem 0 !important; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; overflow-wrap: anywhere; }
     & td[data-label=""] { grid-template-columns: 1fr; }
     & td::before { content: attr(data-label); font-size: 0.875rem; font-weight: 600; color: var(--color-muted); }
@@ -142,10 +151,17 @@
 
 /* Places on the nearby map. Pink: the specialty is named. Violet: a clinic or hospital without it. */
 .map-pin { display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; rotate: -45deg; border: 3px solid white; background: var(--color-haem); box-shadow: 0 2px 6px rgb(23 20 58 / 0.45); }
-.map-pin[data-match="true"] { background: #d6467c; }
+.map-pin[data-match="true"] { background: #d63f78; }
 .map-pin[data-match="false"] { background: #7d79b8; }
 .map-here { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid white; background: #17143a; box-shadow: 0 0 0 6px rgb(75 69 168 / 0.3); }
 .leaflet-container { font: inherit; background: var(--color-glass); }
 [data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9); }
 [data-theme="dark"] .leaflet-bar a, [data-theme="dark"] .leaflet-container .leaflet-control-attribution { background: var(--color-surface); color: var(--color-ink); }
 [data-theme="dark"] .leaflet-container .leaflet-control-attribution a { color: var(--color-haem); }
+
+/* The year slider: a scale to slide along, not the browser's default bar. */
+.years { appearance: none; height: 2.75rem; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 2px no-repeat; cursor: grab; }
+.years::-webkit-slider-thumb { appearance: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 6px solid var(--color-eosin); background: white; box-shadow: 0 4px 16px rgb(10 8 32 / 0.4); transition: scale 0.3s var(--ease-spring); }
+.years::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 6px solid var(--color-eosin); background: white; }
+.years:active { cursor: grabbing; }
+.years:active::-webkit-slider-thumb { scale: 1.2; }

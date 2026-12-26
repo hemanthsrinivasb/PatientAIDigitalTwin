@@ -49,7 +49,7 @@ export function Figure({ markers = [], selected, onSelect, dark, className, prog
   const box = useRef<HTMLDivElement>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>());
   const still = useReducedMotion();
-  const live = useRef({ markers, selected });
+  const live = useRef({ markers, selected }), redraw = useRef(() => {});
   useEffect(() => { live.current = { markers, selected }; });
 
   useEffect(() => {
@@ -127,13 +127,14 @@ export function Figure({ markers = [], selected, onSelect, dark, className, prog
       if (visible && !frame && !still) frame = requestAnimationFrame(tick);
     });
     seen.observe(holder);
+    redraw.current = draw;
     resize();
     if (!still) window.addEventListener("pointermove", move, { passive: true });
     return () => { cancelAnimationFrame(frame); visible = false; sizes.disconnect(); seen.disconnect(); window.removeEventListener("pointermove", move); };
   }, [dark, still, progress]);
 
   // Without animation, a changed set of markers still needs one drawing.
-  useEffect(() => { if (still) window.dispatchEvent(new Event("resize")); }, [markers, still]);
+  useEffect(() => { if (still) redraw.current(); }, [markers, still]);
 
   return (
     <div ref={box} className={clsx("relative", className)}>

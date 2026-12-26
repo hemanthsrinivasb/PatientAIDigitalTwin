@@ -56,9 +56,9 @@ function DraftCard({ draft }: { draft: Draft }) {
   const decide = useAction(() => api(`/prescription-drafts/${draft.draft_id}/${deciding}`, "POST", deciding === "approve" ? { override_reason: reason || null } : { reason }), deciding === "approve" ? "Prescription issued" : "Draft declined");
   const complete = draft.items.every((i) => i.dosage && i.frequency && i.duration_days);
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="rounded-panel bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap justify-between gap-2"><h3 className="text-lg">{draft.patient}</h3><span className="text-sm text-muted">{draft.from_note ? "From a dictated note" : `Prepared by ${draft.created_by?.toLowerCase()}`}, {moment(draft.created_at)}</span></div>
-      <ul className="my-3 space-y-2">{draft.items.map((m, i) => <li key={i} className="unverified rounded-lg px-3.5 py-2.5"><b>{m.medicine}</b> {m.dosage}, {m.frequency || "how often is missing"}, {m.duration_days ? `${m.duration_days} days` : "duration is missing"}{m.instructions && `. ${m.instructions}`}{draft.warnings[i]?.map((w) => <p key={w} className="mt-1 font-semibold text-danger">{w}</p>)}</li>)}</ul>
+      <ul className="my-3 space-y-2">{draft.items.map((m, i) => <li key={i} className="unverified rounded-xl px-4 py-3"><b>{m.medicine}</b> {m.dosage}, {m.frequency || "how often is missing"}, {m.duration_days ? `${m.duration_days} days` : "duration is missing"}{m.instructions && `. ${m.instructions}`}{draft.warnings[i]?.map((w) => <p key={w} className="mt-1 font-semibold text-danger">{w}</p>)}</li>)}</ul>
       <div className="flex flex-wrap gap-2">
         {can("prescription.approve") && <Button small disabled={!complete} onClick={() => { setReason(""); setDeciding("approve"); }}>Approve and issue</Button>}
         <Button small variant="quiet" onClick={() => setEdit(true)}>Edit</Button><Button small variant="danger" onClick={() => { setReason(""); setDeciding("reject"); }}>Decline</Button>
@@ -88,7 +88,7 @@ export function Prescriptions({ patientId }: { patientId: number }) {
   return (
     <div className="space-y-6">{can("prescription.draft") && <Drafts patientId={patientId} />}
       <Section title="Issued prescriptions" action={can("medicines.order") && <Link href="/app/medicines" className={buttonClass("primary", true)}><ShoppingBag className="size-4" />Order medicines</Link>}><Load query={query}>{(list) => list.length ? <ul className="divide-y divide-line">{list.map((p) => (
-        <li key={p.prescription_id} className="py-4 first:pt-0"><p className="text-muted">{day(p.issued_date)}, {p.doctor}</p><ul className="mt-2 space-y-2">{p.items.map((m, i) => <li key={i} className="rounded-lg border border-line border-l-[3px] border-l-haem px-3.5 py-2.5"><b>{m.medicine} {m.dosage}</b><br />{m.frequency}, for {m.duration_days} days{m.instructions && `. ${m.instructions}`}</li>)}</ul></li>))}</ul> : <Empty>No prescriptions yet. They appear here once your doctor issues one.</Empty>}</Load></Section></div>
+        <li key={p.prescription_id} className="py-4 first:pt-0"><p className="text-muted">{day(p.issued_date)}, {p.doctor}</p><ul className="mt-2 space-y-2">{p.items.map((m, i) => <li key={i} className="rounded-lg bg-glass px-3.5 py-2.5"><b>{m.medicine} {m.dosage}</b><br />{m.frequency}, for {m.duration_days} days{m.instructions && `. ${m.instructions}`}</li>)}</ul></li>))}</ul> : <Empty>No prescriptions yet. They appear here once your doctor issues one.</Empty>}</Load></Section></div>
   );
 }
 
@@ -201,7 +201,7 @@ function ReferralCard({ r }: { r: Referral }) {
   const allow = useAction(() => api("/consents", "POST", { provider_id: r.to_provider_id, days: 90 }), "Access allowed for 90 days");
   const receiving = me.provider_id !== null && r.direction === "INCOMING", open = ["PENDING", "ACCEPTED"].includes(r.status);
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="rounded-panel bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap justify-between gap-2"><h3 className="text-lg">{me.role === "PATIENT" ? words(r.specialty) : `${r.patient}, ${words(r.specialty).toLowerCase()}`}</h3><span className="flex gap-2">{["HIGH", "URGENT"].includes(r.priority) && <Badge tone="eosin">{words(r.priority)} priority</Badge>}<Badge tone={toneOf(r.status)}>{words(r.status)}</Badge></span></div>
       <p className="mt-1">{r.reason}</p><p className="text-sm text-muted">From {r.from ?? "a clinician"} to {r.to ?? "a doctor still to be chosen"}, {day(r.created_at)}</p>{r.clinical_summary && <p className="mt-2 whitespace-pre-line rounded-lg bg-glass p-3">{r.clinical_summary}</p>}
       {me.role === "PATIENT" && r.to_provider_id && open && !r.consent && <div className="mt-3 rounded-lg bg-warn-soft p-3"><p className="mb-2">{r.to} cannot see your record yet.</p><Button small busy={allow.isPending} onClick={() => allow.mutate()}>Allow access for 90 days</Button></div>}

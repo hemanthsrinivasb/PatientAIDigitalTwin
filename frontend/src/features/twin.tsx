@@ -67,10 +67,10 @@ function Years({ twin, years, year, onChange }: { twin: Twin; years: number[]; y
   const undated = [...twin.labs, ...twin.vitals].filter((s) => s.points.some((p) => !p.date)).length + [...twin.diagnoses, ...twin.medications].filter((i) => !i.observed_on).length;
   if (years.length < 2) return null;
   return (
-    <div className="mt-3 border-t border-line pt-4"><div className="flex items-start gap-3">
-      <button aria-label={playing ? "Pause" : "Play the years"} onClick={() => { if (!playing && now) onChange(years[0]); setPlaying(!playing); }} className="press grid size-11 shrink-0 place-items-center rounded-full bg-action text-white hover:bg-action-hover">{playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-px" />}</button>
-      <div className="min-w-0 grow"><label htmlFor="twin-year" className="flex flex-wrap items-baseline gap-x-3"><AnimatePresence mode="popLayout" initial={false}><motion.span key={year} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="font-display text-3xl font-semibold tabular-nums">{now ? "Now" : year}</motion.span></AnimatePresence></label>
-        <input id="twin-year" type="range" min={0} max={years.length - 1} value={index} aria-valuetext={now ? "Now" : String(year)} onChange={(e) => { setPlaying(false); onChange(years[+e.target.value]); }} className="mt-1 h-8 w-full cursor-pointer accent-eosin" />
+    <div className="mt-4 border-t border-white/15 pt-5"><div className="flex items-start gap-3">
+      <button aria-label={playing ? "Pause" : "Play the years"} onClick={() => { if (!playing && now) onChange(years[0]); setPlaying(!playing); }} className="press grid size-13 shrink-0 place-items-center rounded-full bg-white text-deep hover:bg-fluor">{playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-px" />}</button>
+      <div className="min-w-0 grow"><label htmlFor="twin-year" className="flex flex-wrap items-baseline gap-x-3"><AnimatePresence mode="popLayout" initial={false}><motion.span key={year} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="wide text-5xl leading-none tabular-nums">{now ? "Now" : year}</motion.span></AnimatePresence></label>
+        <input id="twin-year" type="range" min={0} max={years.length - 1} value={index} aria-valuetext={now ? "Now" : String(year)} onChange={(e) => { setPlaying(false); onChange(years[+e.target.value]); }} className="years mt-1 w-full" />
         <div aria-hidden className="flex justify-between text-sm tabular-nums text-muted"><span>{years[0]}</span><span>Now</span></div>
         <p aria-live="polite" className="mt-1 min-h-12">{newsOf(twin, year)}{!now && <span className="block text-sm text-muted">The lists on this page show the record as it is now.</span>}</p></div></div>
       {undated > 0 && <p className="mt-1 text-sm text-muted">{plural(undated, "item")} without a date {undated === 1 ? "is" : "are"} shown under Now only.</p>}</div>
@@ -151,7 +151,7 @@ function showBody() {
 
 export function TwinView({ patientId }: { patientId: number }) {
   const query = useGet<Twin>(`/patients/${patientId}/twin`), changes = useGet<Changes>(`/patients/${patientId}/changes`);
-  const [year, setYear] = useState<number | null>(null), [fresh, setFresh] = useState(false);
+  const [year, setYear] = useState<number | null>(null), [fresh, setFresh] = useState(false), [look, setLook] = useState<"natural" | "survey">("natural");
   const years = useMemo(() => (query.data ? yearsOf(query.data) : []), [query.data]), now = years[years.length - 1], at = year ?? now;
   const can = useCan(), me = useMe();
   const [selected, setSelected] = useState<string | null>(null);
@@ -164,38 +164,39 @@ export function TwinView({ patientId }: { patientId: number }) {
       const markers = fresh ? news : twinMarkers(past ? twinAt(twin, at) : twin), shown = markers.find((m) => m.id === selected)?.id ?? markers.find((m) => m.tone === "alert")?.id ?? null, detail = markers.find((m) => m.id === shown);
       const fix = can("twin.correct") ? (category: string) => function Fix(item: Item) { return item.fact_id ? <Button small variant="ghost" onClick={() => setForm({ fact: { ...item, category } })}>Correct</Button> : null; } : () => undefined;
       return (
-        <div className="space-y-5">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-            <section id="body-view" aria-label="Body view" className="scroll-mt-20 overflow-hidden rounded-[10px] border border-line bg-surface p-4">
+        <div className="space-y-8">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <section id="body-view" aria-label="Body view" data-theme="dark" className="stage relative scroll-mt-20 overflow-hidden rounded-panel p-4 sm:p-6 lg:sticky lg:top-6">
+              <div role="group" aria-label="Look of the figure" className="absolute right-4 top-4 z-20 flex rounded-full bg-white/10 p-1 backdrop-blur-md sm:right-6 sm:top-6">{([["natural", "Natural"], ["survey", "Scan"]] as const).map(([k, label]) => <button key={k} aria-pressed={look === k} onClick={() => setLook(k)} className="press min-h-9 rounded-full px-4 text-sm font-semibold text-white/80 aria-pressed:bg-white aria-pressed:text-deep pointer-coarse:min-h-11">{label}</button>)}</div>
               {/* The person is as old as they were in the chosen year. */}
-              <Human age={past && born ? Math.max(0, at - +born.slice(0, 4)) : twin.profile.age} gender={twin.profile.gender} own={mine} markers={markers} selected={shown} onSelect={setSelected} className="h-[32rem] w-full sm:h-[36rem]" />
-              <div className="min-h-14 text-center">{detail ? <p><b>{detail.value}</b><br /><span className="text-muted">{detail.label}{detail.verified === false && ", not verified"}</span></p> : <p className="text-muted">{markers.length ? "Choose a point on the body." : past || fresh ? "Nothing to place on the body here." : "Results appear on the body as records are added."}</p>}</div>
+              <Human age={past && born ? Math.max(0, at - +born.slice(0, 4)) : twin.profile.age} gender={twin.profile.gender} own={mine} dark scan={look} markers={markers} selected={shown} onSelect={setSelected} className="h-[32rem] w-full sm:h-[38rem]" />
+              <div className="min-h-14 text-center">{detail ? <p><b className="font-display text-2xl">{detail.value}</b><br /><span className="text-muted">{detail.label}{detail.verified === false && ", not verified"}</span></p> : <p className="text-muted">{markers.length ? "Choose a point on the body." : past || fresh ? "Nothing to place on the body here." : "Results appear on the body as records are added."}</p>}</div>
               {!fresh && <Years twin={twin} years={years} year={at} onChange={setYear} />}
             </section>
-            <div className="space-y-5">
-              <Section>
+            <div className="space-y-8">
+              <Section plain className="!border-0 !pt-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-center gap-4"><Avatar size="lg" patient name={`${twin.profile.first_name} ${twin.profile.last_name}`} age={twin.profile.age} gender={twin.profile.gender} /><div><h2 className="text-2xl">{twin.profile.first_name} {twin.profile.last_name}</h2>
+                  <div className="flex items-center gap-4"><Avatar size="lg" patient name={`${twin.profile.first_name} ${twin.profile.last_name}`} age={twin.profile.age} gender={twin.profile.gender} /><div><h2 className="text-3xl">{twin.profile.first_name} {twin.profile.last_name}</h2>
                     <p className="text-muted">{[twin.profile.age !== null && plural(twin.profile.age, "year"), words(twin.profile.gender), twin.profile.blood_group && `blood group ${twin.profile.blood_group}`].filter(Boolean).join(", ")}<br />Record number {twin.profile.mrn}</p></div></div>
                   <div className="flex gap-2">{can("twin.correct") && <Button small onClick={() => setForm({})}><Plus className="size-4" />Add</Button>}{me.patient_id === patientId && <Button small variant="quiet" busy={pdf.isPending} onClick={() => pdf.mutate()}><Download className="size-4" />PDF summary</Button>}</div>
                 </div>
-                {twin.unverified_count > 0 && <p className="mt-4 rounded-lg px-3.5 py-2.5 unverified">{plural(twin.unverified_count, "value")} read from documents {twin.unverified_count === 1 ? "is" : "are"} waiting for a clinician to check {twin.unverified_count === 1 ? "it" : "them"}.</p>}
+                {twin.unverified_count > 0 && <p className="mt-4 rounded-xl px-4 py-3 unverified">{plural(twin.unverified_count, "value")} read from documents {twin.unverified_count === 1 ? "is" : "are"} waiting for a clinician to check {twin.unverified_count === 1 ? "it" : "them"}.</p>}
               </Section>
               <Section title={mine ? "Since your last visit" : "Since the last visit"} action={news.length > 0 && <span className="flex items-center gap-2.5"><span className="text-sm">Show on the body</span><Switch label="Show changes on the body" checked={fresh} onCheckedChange={(on) => { if (on) showBody(); setFresh(on); setYear(null); setSelected(null); }} /></span>}>
                 <Load query={changes} rows={1}>{(c) => <><ChangeList changes={c} />{!nothingNew(c) && c.results.some((r) => r.latest) && <p className="mt-3 text-sm text-muted">Better and worse compare with the range printed on the report.</p>}</>}</Load></Section>
               {twin.conflicts.length > 0 && <Section title="Records that disagree"><ul className="space-y-3">{twin.conflicts.map((c) => (
                 <li key={c.key} className="rounded-lg bg-eosin-soft px-3.5 py-3"><p className="font-semibold">{c.title}</p><ul className="mt-1 list-disc pl-5 text-sm">{c.options.map((o, i) => <li key={i}>{o.text} ({o.source})</li>)}</ul>{can("twin.correct") && <Button small variant="quiet" className="mt-2" onClick={() => setConflict(c)}>Resolve</Button>}</li>))}</ul></Section>}
-              <Section title="What needs attention"><Gaps gaps={twin.care_gaps} /></Section>
-              <Section title="Allergies"><ItemList items={twin.allergies} none="No allergies recorded. This does not mean there are none." action={fix("allergy")} /></Section>
+              <Section plain title="What needs attention"><Gaps gaps={twin.care_gaps} /></Section>
+              <Section plain title="Allergies"><ItemList items={twin.allergies} none="No allergies recorded. This does not mean there are none." action={fix("allergy")} /></Section>
             </div>
           </div>
           <Section title="Results over time"><Labs twin={twin} /></Section>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Section title="Medicines"><ItemList items={twin.medications.map((m) => ({ ...m, details: { ...m.details, state: m.status === "REPORTED" || !m.status ? "" : `(${words(m.status).toLowerCase()})` } }))} keys={["dosage", "frequency", "state"]} none="No medicines recorded." action={fix("medication")} /></Section>
-            <Section title="Diagnoses"><ItemList items={twin.diagnoses} none="No diagnoses recorded." action={fix("diagnosis")} /></Section>
-            <Section title="Visits">{twin.consultations.length ? <ul className="divide-y divide-line">{twin.consultations.map((c) => <li key={c.consultation_id} className="py-3 first:pt-0"><p className="font-semibold">{c.diagnosis ?? "No diagnosis recorded"}</p><p className="text-sm text-muted">{c.doctor}, {day(c.date)}</p>{c.symptoms && <p className="mt-1 text-sm">{c.symptoms}</p>}{c.notes && <p className="mt-1 whitespace-pre-line text-sm">{c.notes}</p>}</li>)}</ul> : <Empty>No visits recorded.</Empty>}</Section>
-            <Section title="Follow-ups and care plans">{twin.followups.length + twin.care_plans.length ? <ul className="divide-y divide-line">{twin.followups.map((f) => <li key={f.followup_id} className="flex justify-between gap-3 py-3 first:pt-0"><div><p className="font-semibold">{day(f.date)}</p><p className="text-sm text-muted">{f.remarks || "No remarks"}</p></div><Badge tone={toneOf(f.status)}>{f.status === "PAST" ? "Date passed" : words(f.status)}</Badge></li>)}{twin.care_plans.map((c) => <li key={`plan${c.care_plan_id}`} className="py-3"><p className="font-semibold">{c.title}</p><p className="text-sm text-muted">{c.goal}</p></li>)}</ul> : <Empty>Nothing planned.</Empty>}</Section>
-            {(twin.profile.medical_history || twin.history.length + twin.findings.length > 0) && <Section title="Medical history"><p className="mb-3 whitespace-pre-line">{twin.profile.medical_history}</p><ItemList items={[...twin.history, ...twin.findings]} none="" /></Section>}
+          <div className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
+            <Section plain title="Medicines"><ItemList items={twin.medications.map((m) => ({ ...m, details: { ...m.details, state: m.status === "REPORTED" || !m.status ? "" : `(${words(m.status).toLowerCase()})` } }))} keys={["dosage", "frequency", "state"]} none="No medicines recorded." action={fix("medication")} /></Section>
+            <Section plain title="Diagnoses"><ItemList items={twin.diagnoses} none="No diagnoses recorded." action={fix("diagnosis")} /></Section>
+            <Section plain title="Visits">{twin.consultations.length ? <ul className="divide-y divide-line">{twin.consultations.map((c) => <li key={c.consultation_id} className="py-3 first:pt-0"><p className="font-semibold">{c.diagnosis ?? "No diagnosis recorded"}</p><p className="text-sm text-muted">{c.doctor}, {day(c.date)}</p>{c.symptoms && <p className="mt-1 text-sm">{c.symptoms}</p>}{c.notes && <p className="mt-1 whitespace-pre-line text-sm">{c.notes}</p>}</li>)}</ul> : <Empty>No visits recorded.</Empty>}</Section>
+            <Section plain title="Follow-ups and care plans">{twin.followups.length + twin.care_plans.length ? <ul className="divide-y divide-line">{twin.followups.map((f) => <li key={f.followup_id} className="flex justify-between gap-3 py-3 first:pt-0"><div><p className="font-semibold">{day(f.date)}</p><p className="text-sm text-muted">{f.remarks || "No remarks"}</p></div><Badge tone={toneOf(f.status)}>{f.status === "PAST" ? "Date passed" : words(f.status)}</Badge></li>)}{twin.care_plans.map((c) => <li key={`plan${c.care_plan_id}`} className="py-3"><p className="font-semibold">{c.title}</p><p className="text-sm text-muted">{c.goal}</p></li>)}</ul> : <Empty>Nothing planned.</Empty>}</Section>
+            {(twin.profile.medical_history || twin.history.length + twin.findings.length > 0) && <Section plain title="Medical history"><p className="mb-3 whitespace-pre-line">{twin.profile.medical_history}</p><ItemList items={[...twin.history, ...twin.findings]} none="" /></Section>}
           </div>
           <AnimatePresence>{conflict && <motion.div key="c"><ResolveConflict conflict={conflict} patientId={patientId} onClose={() => setConflict(null)} /></motion.div>}{form && <motion.div key="f"><FactForm patientId={patientId} fact={form.fact} onClose={() => setForm(null)} /></motion.div>}</AnimatePresence>
           <Notice tone="plain">This view organises recorded information. It is not a diagnosis.</Notice>

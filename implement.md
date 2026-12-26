@@ -48,11 +48,7 @@ The redesign has two goals:
 
 ## Second pass: less generic (25 December 2026)
 
-- Behind every page inside the app, a three.js shader (`components/tissue.tsx`) draws stained tissue as seen under a
-  microscope: pale pink cells with violet nuclei in light mode, glowing violet and magenta cells in dark mode.
-  It is sharp under the mouse pointer like a lens, moves with scrolling like a slide on the stage, and goes out of focus
-  and back when the page changes, while the page content focuses in. It draws only while something changes
-  (at most 30 frames a second), pauses in a hidden tab, and is one still picture with reduced motion.
+- (The shader background from this pass was replaced on 26 December, see "The living atlas" below.)
 - Removed what read as generated: the gradient greeting text, pointer glow and soft shadow on every card, cards that
   rose in one after another, and the floating colour blobs. Panels are flat with a 1 px edge and less rounding.
 - Load time of the twin page, measured on this computer against the production build: the 3D person is ready
@@ -91,6 +87,36 @@ year player and section jumps with motion on. Browser tests: 54 of 55 passed in 
 - [ ] Map results are thinner than Google's, because volunteers enter them. The free OpenStreetMap servers are for light use;
       for many users, set `OVERPASS_URL` and `NOMINATIM_URL` to your own or a paid service, and change the map picture host too.
 - [ ] Real payments, medicine prices and stock are not connected. The pharmacist types the total.
+
+## The living atlas: full redesign (26 December 2026)
+
+One idea carries the look: Meridian surveys a body the way a map surveys the globe. Contour rings and meridian lines are
+drawn on the real 3D person, with a scan line passing over them. Everything around it stays quiet.
+Nothing changed in the backend, `lib/api.ts`, `lib/session.tsx`, `lib/types.ts`, routes or permissions.
+
+| Part | Where |
+|---|---|
+| Contour lines and scan on the existing 3D person. Survey, natural, or following the pointer | `lib/avatar/scan.ts`, `lib/avatar/stage.ts`, `components/human.tsx` (`scan`, `focus`, `bare`) |
+| Landing: the body fills the first screen, the year slider moves its findings, and one report line travels to the arm while you scroll | `app/page.tsx` |
+| Sign in and register beside the scanned body | `components/auth-frame.tsx` |
+| Colours, Mona Sans headings, panels, plain ruled sections, buttons, tabs | `app/globals.css`, `components/ui.tsx` |
+| Sidebar, phone bar, faint meridian lines behind the pages (replaces the tissue shader) | `components/shell.tsx`, `components/field.tsx` |
+| Home for each role, the twin (Natural / Scan switch), and calmer rows on the other screens | `features/*.tsx` |
+
+- Dark panels carry `data-theme="dark"`, so they stay dark in the light theme and their colours still have the right contrast.
+- Mint means confirmed or live, pink means look here. Do not use either as decoration.
+- New package `@fontsource-variable/mona-sans`, served from this site. `@fontsource-variable/schibsted-grotesk` was removed.
+
+Checked: types, lint and production build. Every page of all nine roles and the signed-out pages at 1440, 1024, 768, 390 and
+340 px for sideways scrolling and script errors. Main screens by eye, in a mix of light and dark, desktop, tablet and phone sizes,
+motion on and reduced, and without 3D. Landing page first load 262 kB (258 kB before). Browser tests: 54 of 55 in each of three
+full runs; no test was changed. One failure was a timeout that passed on repeat, two were the React #418 error below.
+
+- Fixed on the way: with reduced motion and no 3D, findings on the line figure did not move when the year changed (`components/figure.tsx`).
+- [ ] React error #418 on the sign-in page, when typing starts while the page is still starting. The version before this redesign
+      has it too (2 of 77 loads with test tracing on). It was not seen in 76 loads without tracing. React draws the page again;
+      once, in the old version, the typed email was lost. Cause not found.
+- [ ] Not every screen was looked at in every width and theme by eye, and the consultation screen was not looked at.
 
 ## Left to do: redesign
 

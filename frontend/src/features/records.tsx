@@ -78,7 +78,7 @@ function Detail({ patientId, id, onClose }: { patientId: number; id: number; onC
           {sure && <p className="text-sm text-muted">It disappears from every screen at once. The encrypted file is kept until your retention period ends.</p>}
           <div><h3 className="mb-2 text-lg">Values found</h3>
             {doc.extracted.length ? <ul className="space-y-2">{doc.extracted.map((x) => (
-              <li key={`${x.category}${x.index}`} className={clsx("rounded-lg px-3.5 py-2.5", x.status === "VERIFIED" ? "verified" : "unverified", x.status === "REJECTED" && "opacity-60")}>
+              <li key={`${x.category}${x.index}`} className={clsx("rounded-xl px-4 py-3", x.status === "VERIFIED" ? "verified" : "unverified", x.status === "REJECTED" && "opacity-60")}>
                 <div className="flex flex-wrap justify-between gap-2"><p><b>{x.name}</b> {[x.values.value, x.values.unit, x.values.dosage, x.values.frequency].filter(Boolean).join(" ")}</p><Badge tone={toneOf(x.status)}>{x.status === "UNREVIEWED" ? "Not verified" : words(x.status)}</Badge></div>
                 <p className="text-sm text-muted">Source line: “{x.quote}”. {words(x.confidence.level)} confidence.</p></li>))}</ul>
               : <p className="text-muted">{working(doc) ? "Still reading." : "No structured values were found."}</p>}</div>

@@ -16,7 +16,7 @@ const resolve = (choice: ThemeChoice) => (choice === "system" ? (systemDark() ? 
 function apply(choice: ThemeChoice) {
   const theme = resolve(choice), root = document.documentElement;
   root.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c0a1f" : "#17143a");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0a0820" : "#f0eff7");
 }
 
 function subscribe(fn: () => void) {

@@ -108,7 +108,7 @@ function Chat({ me, onClose, lines, setLines }: { me: Me | null; onClose: () => 
   const ideas = [...(IDEAS[me?.role ?? "OUT"] ?? []), ...(me ? OTHER : [])];
   return (
     <motion.section role="dialog" aria-label="Guide" initial={{ opacity: 0, scale: 0.6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.6, y: 40 }} transition={{ type: "spring", damping: 26, stiffness: 340 }} style={{ originX: 1, originY: 1 }}
-      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} className="fixed bottom-4 right-4 z-40 flex h-[min(34rem,calc(100dvh-2rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl">
+      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} className="fixed bottom-4 right-4 z-40 flex h-[min(34rem,calc(100dvh-2rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-[0_30px_80px_-20px_rgb(10_8_32/0.55)] ring-1 ring-line">
       <header className="flex items-center justify-between bg-deep py-2 pl-5 pr-2 text-white"><h2 className="text-lg">Guide</h2><button onClick={onClose} aria-label="Close the guide" className="press grid size-11 place-items-center rounded-full hover:bg-white/10"><X className="size-5" /></button></header>
       <div className="grow space-y-3 overflow-y-auto p-4" aria-live="polite">
         <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-sm bg-glass px-4 py-2.5">{me ? `Hello ${me.first_name}. ` : "Hello. "}Where would you like to go, or what would you like to know about using Meridian?</p>
@@ -133,7 +133,7 @@ export function Guide() {
     <>
       <AnimatePresence>{open && <Chat key="chat" me={me} lines={lines} setLines={setLines} onClose={close} />}</AnimatePresence>
       {!open && <motion.button ref={button} initial={{ scale: 0 }} animate={{ scale: 1 }} whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.9 }} transition={{ type: "spring", damping: 16, stiffness: 320 }} onClick={() => setOpen(true)} aria-label="Open the guide" title="Guide"
-        className={clsx("fixed right-4 z-30 grid size-14 place-items-center rounded-full border-2 border-white/25 bg-action text-white shadow-xl hover:bg-action-hover", inside ? path.endsWith("/copilot") ? "bottom-60 lg:bottom-36" : "bottom-28 lg:bottom-5" : "bottom-5")}><MessageCircleQuestion className="size-7" aria-hidden /></motion.button>}
+        className={clsx("fixed right-4 z-30 grid size-14 place-items-center rounded-full bg-eosin-text text-white shadow-[0_12px_32px_-8px_rgb(171_35_88/0.7)] dark:bg-eosin dark:text-deep", inside ? path.endsWith("/copilot") ? "bottom-60 lg:bottom-44" : "bottom-28 lg:bottom-5" : "bottom-5")}><MessageCircleQuestion className="size-7" aria-hidden /></motion.button>}
     </>
   );
 }

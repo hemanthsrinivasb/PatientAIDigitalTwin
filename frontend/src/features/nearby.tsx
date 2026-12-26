@@ -45,7 +45,7 @@ function MapView({ centre, places, picked, onPick }: { centre: Spot; places: Pla
     });
   }, [ready, centre, places]);
   useEffect(() => { const p = places.find((x) => x.id === picked); if (p && map.current) map.current.flyTo([p.lat, p.lon], Math.max(map.current.getZoom(), 15), { duration: 0.8, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches }); }, [picked, places]);
-  return <div ref={box} role="region" aria-label="Map of the results" className="isolate z-0 h-80 w-full rounded-[10px] border border-line lg:h-[36rem]" />;
+  return <div ref={box} role="region" aria-label="Map of the results" className="isolate z-0 h-80 w-full overflow-hidden rounded-panel lg:h-[42rem]" />;
 }
 
 export function Nearby() {
@@ -86,7 +86,7 @@ export function Nearby() {
     {kind && !!here.data?.length && <Section title={`${name}s you can book here`} className="mt-5"><ul className="grid gap-3 sm:grid-cols-2">{here.data.map((d) => <li key={d.provider_id} className="flex items-center gap-3 rounded-lg border border-line p-3"><Avatar name={d.name} /><div className="grow"><b>{d.name}</b><br /><span className="text-sm text-muted">{d.years_of_experience !== null && `${d.years_of_experience} years of experience`}</span></div>{me.role === "PATIENT" && <Link href={`/app/appointments?specialty=${kind}`} onClick={() => put("doctor", String(d.provider_id))} className="font-semibold text-haem underline">Book</Link>}</li>)}</ul></Section>}
 
     {spot && !kind && <div className="mt-5"><Notice tone="plain">Choose a specialty to see doctors around {spot.name.split(",")[0]}.</Notice></div>}
-    {spot && kind && <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_1.3fr]">
+    {spot && kind && <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_1.5fr]">
       <div className="lg:order-2"><MapView centre={spot} places={results ?? NONE} picked={picked} onPick={setPicked} /></div>
       <Section title={`Around ${spot.name.split(",")[0]}`}>
         {search.isPending ? <div><p role="status" className="mb-3 text-muted">Searching the map</p><Loading /></div> : search.isError ? <Notice tone="danger" title={search.error.message}><Button small variant="quiet" className="mt-2" onClick={() => run({ kind, spot, radius })}>Try again</Button></Notice>

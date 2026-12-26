@@ -9,14 +9,14 @@ import type { Paged } from "@/lib/types";
 
 const VARIANTS = {
   primary: "bg-action text-white hover:bg-action-hover",
-  quiet: "bg-surface text-ink border border-line hover:border-haem",
+  quiet: "bg-surface text-ink ring-1 ring-inset ring-line hover:ring-haem",
   ghost: "text-haem hover:bg-haem-soft",
-  danger: "bg-surface text-danger border border-danger/40 hover:bg-danger-soft",
+  danger: "text-danger ring-1 ring-inset ring-danger/40 hover:bg-danger-soft",
 };
 type ButtonProps = React.ComponentProps<"button"> & { variant?: keyof typeof VARIANTS; busy?: boolean; small?: boolean };
 export const buttonClass = (variant: keyof typeof VARIANTS = "primary", small = false) => clsx(
-  "press inline-flex items-center justify-center gap-2 rounded-lg font-semibold disabled:opacity-55",
-  small ? "min-h-9 px-3 py-1.5 text-sm pointer-coarse:min-h-11" : "min-h-11 px-4 py-2", VARIANTS[variant]);
+  "press inline-flex items-center justify-center gap-2 rounded-xl font-semibold disabled:opacity-55",
+  small ? "min-h-9 px-3.5 py-1.5 text-sm pointer-coarse:min-h-11" : "min-h-12 px-5 py-2.5", VARIANTS[variant]);
 export function Button({ variant = "primary", busy, small, className, children, disabled, type = "button", ...rest }: ButtonProps) {
   return (
     <button type={type} disabled={disabled || busy} aria-busy={busy} className={clsx(buttonClass(variant, small), className)} {...rest}>
@@ -25,7 +25,7 @@ export function Button({ variant = "primary", busy, small, className, children, 
   );
 }
 
-export const control = "w-full min-h-11 rounded-lg border border-edge bg-surface px-3 py-2 text-ink placeholder:text-muted aria-invalid:border-danger disabled:bg-glass";
+export const control = "w-full min-h-12 rounded-xl border border-edge/70 bg-surface px-3.5 py-2.5 text-ink transition-[border-color,box-shadow] placeholder:text-muted hover:border-haem focus:border-haem focus:outline-none focus:ring-4 focus:ring-haem/20 aria-invalid:border-danger disabled:bg-glass";
 /** Label, hint and error wired to one control for screen readers. */
 export function Field({ label, hint, error, children, className }: { label: string; hint?: string; error?: string; children: React.ReactElement; className?: string }) {
   const id = useId();
@@ -54,7 +54,7 @@ export function Switch({ label, ...p }: { label: string; checked: boolean; disab
 const TONES = { plain: "bg-haem-soft text-ink", ok: "bg-ok-soft text-ok", warn: "bg-warn-soft text-warn", danger: "bg-danger-soft text-danger", eosin: "bg-eosin-soft text-eosin-text" };
 export type Tone = keyof typeof TONES;
 export function Badge({ tone = "plain", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={clsx("inline-flex h-fit items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold", TONES[tone])}>{children}</span>;
+  return <span className={clsx("inline-flex h-fit items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold", TONES[tone])}>{children}</span>;
 }
 export function toneOf(status?: string | null): Tone {
   if (!status) return "plain";
@@ -66,18 +66,19 @@ export function toneOf(status?: string | null): Tone {
 
 export function PageHead({ title, children, lead, big, icon }: { title: string; lead?: React.ReactNode; children?: React.ReactNode; big?: boolean; icon?: React.ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-center gap-4">{icon}<div><h1 className={big ? "text-4xl tracking-[-0.035em] sm:text-[3.4rem]" : "text-3xl"}>{title}</h1>{lead && <p className="mt-1.5 max-w-[65ch] text-muted">{lead}</p>}</div></div>
+    <header className={clsx("mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5", children && !lead && !big && "lg:pt-7")}>
+      <div className="flex items-center gap-4">{icon}<div><h1 className={big ? "text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.98] lg:pr-40" : "text-[clamp(2rem,4vw,3rem)]"}>{title}</h1>{lead && <p className="mt-3 max-w-[58ch] text-lg text-muted">{lead}</p>}</div></div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
   );
 }
 /** "Results over time" to "results-over-time": the address of a section, used by the guide. */
 export const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-export function Section({ title, action, children, className, id }: { id?: string; title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** "panel" stands out from the page; "plain" is separated by a rule only, for supporting content. */
+export function Section({ title, action, children, className, id, plain }: { id?: string; title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; plain?: boolean }) {
   return (
-    <section id={id ?? (title && slug(title))} className={clsx("scroll-mt-20 rounded-[10px] border border-line bg-surface p-5", className)}>
-      {(title || action) && <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg">{title}</h2>{action}</div>}
+    <section id={id ?? (title && slug(title))} className={clsx("min-w-0 scroll-mt-20", plain ? "border-t border-ink/20 pt-5" : "rounded-panel bg-surface p-5 sm:p-7", className)}>
+      {(title || action) && <div className="mb-5 flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">{title}</h2>{action}</div>}
       {children}
     </section>
   );
@@ -92,13 +93,13 @@ export function Empty({ children, action }: { children: React.ReactNode; action?
 }
 export function Notice({ tone = "warn", title, children }: { tone?: Tone; title?: string; children?: React.ReactNode }) {
   return (
-    <div role={tone === "danger" ? "alert" : undefined} className={clsx("flex gap-3 rounded-lg px-4 py-3", TONES[tone])}>
+    <div role={tone === "danger" ? "alert" : undefined} className={clsx("flex gap-3 rounded-2xl px-4 py-3.5", TONES[tone])}>
       <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden /><div>{title && <p className="font-semibold">{title}</p>}{children}</div>
     </div>
   );
 }
 export function Loading({ rows = 3 }: { rows?: number }) {
-  return <div role="status" aria-label="Loading" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-14 rounded-[10px]" style={{ animationDelay: `${i * 0.12}s`, opacity: 1 - i * 0.12 }} />)}</div>;
+  return <div role="status" aria-label="Loading" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-14 rounded-2xl" style={{ animationDelay: `${i * 0.12}s`, opacity: 1 - i * 0.12 }} />)}</div>;
 }
 /** One place for the loading, error and ready states of a request. */
 export function Load<T>({ query, children, rows }: { query: UseQueryResult<T>; children: (data: T) => React.ReactNode; rows?: number }) {
@@ -121,10 +122,10 @@ export function Pager({ page, onChange }: { page: Paged<unknown>; onChange: (off
 export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (value: T) => void; label: string }) {
   const id = useId();
   return (
-    <div role="group" aria-label={label} className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="group" aria-label={label} className="mb-6 flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-haem-soft/70 p-1 [scrollbar-width:none]">
       {options.map(([key, text]) => (
-        <button key={key} aria-pressed={value === key} onClick={() => onChange(key)} className={clsx("press relative min-h-11 whitespace-nowrap px-3 py-2.5 font-semibold", value === key ? "text-haem" : "text-muted hover:text-ink")}>
-          {text}{value === key && <motion.span layoutId={id} transition={{ type: "spring", damping: 26, stiffness: 380 }} className="absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-action" />}
+        <button key={key} aria-pressed={value === key} onClick={() => onChange(key)} className={clsx("press relative min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 py-2 font-semibold", value === key ? "text-white" : "text-muted hover:text-ink")}>
+          {value === key && <motion.span layoutId={id} transition={{ type: "spring", damping: 28, stiffness: 380 }} className="absolute inset-0 rounded-full bg-action" />}<span className="relative">{text}</span>
         </button>
       ))}
     </div>
@@ -134,12 +135,12 @@ export function Modal({ open, onClose, title, description, children, wide }: { o
   return (
     <Radix.Root open={open} onOpenChange={(on) => !on && onClose()}>
       <Radix.Portal>
-        <Radix.Overlay asChild><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-40 bg-deep/55" /></Radix.Overlay>
+        <Radix.Overlay asChild><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-40 bg-deep/60 backdrop-blur-sm" /></Radix.Overlay>
         <Radix.Content asChild {...(description ? {} : { "aria-describedby": undefined })}>
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className={clsx("fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-surface p-6 sm:inset-0 sm:m-auto sm:h-fit sm:rounded-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}>
+          <motion.div initial={{ opacity: 0, y: 36, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", damping: 28, stiffness: 300 }}
+            className={clsx("fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-panel bg-surface p-6 sm:inset-0 sm:m-auto sm:h-fit sm:rounded-panel sm:p-8", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}>
             <div className="mb-4 flex items-start justify-between gap-4">
-              <div><Radix.Title className="text-xl">{title}</Radix.Title>{description && <Radix.Description className="mt-1 text-muted">{description}</Radix.Description>}</div>
+              <div><Radix.Title className="text-2xl">{title}</Radix.Title>{description && <Radix.Description className="mt-1 text-muted">{description}</Radix.Description>}</div>
               <Radix.Close aria-label="Close" className="press -m-2 grid size-11 place-items-center rounded-full text-muted hover:bg-haem-soft hover:text-ink"><X className="size-5" /></Radix.Close>
             </div>
             {children}
@@ -176,5 +177,5 @@ export function Table({ head, children }: { head: string[]; children: React.Reac
     const cells = Children.map(row.props.children, (cell) => isValidElement(cell) ? cloneElement(cell as React.ReactElement<Record<string, unknown>>, { "data-label": head[i++] ?? "" }) : cell);
     return cloneElement(row, {}, cells);
   });
-  return <div className="stack-table -mx-5 overflow-x-auto px-5 max-sm:mx-0 max-sm:px-0"><table className="w-full min-w-[42rem] text-left"><thead><tr className="border-b border-line text-sm text-muted">{head.map((h, i) => <th key={i} scope="col" className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-line [&_td]:py-2.5 [&_td]:pr-4 [&_td]:align-top">{rows}</tbody></table></div>;
+  return <div className="stack-table -mx-5 overflow-x-auto px-5 sm:-mx-7 sm:px-7 max-sm:mx-0 max-sm:px-0"><table className="w-full min-w-[42rem] text-left"><thead><tr className="border-b border-line text-sm text-muted">{head.map((h, i) => <th key={i} scope="col" className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-line [&_td]:py-2.5 [&_td]:pr-4 [&_td]:align-top">{rows}</tbody></table></div>;
 }
