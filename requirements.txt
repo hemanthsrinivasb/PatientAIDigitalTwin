@@ -25,9 +25,12 @@ chromadb
 numpy
 scikit-learn
 
-# Hybrid search and OpenAI HTTP calls
+# Hybrid search
 rank_bm25
 requests
+
+# Claude API
+anthropic>=2.25
 
 # Local embeddings and cross-encoder re-ranking
 sentence-transformers

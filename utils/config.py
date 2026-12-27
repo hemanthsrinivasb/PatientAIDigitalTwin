@@ -32,19 +32,18 @@ ENV = _read_env_file(PROJECT_ROOT / ".env")
 # HEALTHCARE_OFFLINE=1 forces the no-LLM fallback even if .env holds a key.
 OFFLINE = os.environ.get("HEALTHCARE_OFFLINE") == "1"
 
-# The language model: any server with an OpenAI-compatible chat API.
+# The language model: Claude, through the Anthropic API.
 # LLM_DISABLED=1 keeps every record on this machine while search stays at full
 # strength. It can only switch the outside service off, never on.
-LLM_API_KEY = ("" if OFFLINE or os.environ.get("LLM_DISABLED") == "1"
-               else ENV.get("LLM_API_KEY", ""))
-LLM_MODEL = ENV.get("LLM_MODEL", "")
-LLM_BASE_URL = ENV.get("LLM_BASE_URL", "").rstrip("/")
-# Set to false only for a trusted server with a broken certificate: the key and
-# record text are then sent without checking who receives them.
-LLM_VERIFY_SSL = ENV.get("LLM_VERIFY_SSL", "true").lower() not in ("0", "false", "no")
+ANTHROPIC_API_KEY = ("" if OFFLINE or os.environ.get("LLM_DISABLED") == "1"
+                     else ENV.get("ANTHROPIC_API_KEY", ""))
+ANTHROPIC_MODEL = ENV.get("ANTHROPIC_MODEL") or "claude-opus-5-6"
+# low, medium, high, xhigh or max: more thought costs more and takes longer.
+LLM_EFFORT = ENV.get("LLM_EFFORT") or "medium"
 LLM_TIMEOUT_SECONDS = float(ENV.get("LLM_TIMEOUT_SECONDS", "90"))
 LLM_MAX_RETRIES = int(ENV.get("LLM_MAX_RETRIES", "2"))
-LLM_MAX_OUTPUT_TOKENS = int(ENV.get("LLM_MAX_OUTPUT_TOKENS", "4000"))
+# The limit covers the model's thinking as well as the answer.
+LLM_MAX_OUTPUT_TOKENS = int(ENV.get("LLM_MAX_OUTPUT_TOKENS", "16000"))
 
 # Embeddings for vector search: "local" (runs on this machine) or "hashing"
 # (word matching only).

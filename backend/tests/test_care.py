@@ -210,10 +210,10 @@ def test_records_go_to_an_external_model_only_with_permission(world, monkeypatch
     from rag.llm_client import LLMClient
     from utils import config
     sent = []
-    for name in ("LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL"):
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"):
         monkeypatch.setattr(config, name, "synthetic")
     monkeypatch.setattr(LLMClient, "chat", staticmethod(
-        lambda system, prompt, json_mode=False: (sent.append(prompt), ("Allergy: Latex [S1].", "m"))[1]))
+        lambda system, prompt, schema=None: (sent.append(prompt), ("Allergy: Latex [S1].", "m"))[1]))
     patient = world.patient(allergies="Latex")
     chat = ok(patient.post("/copilot/conversations", {"patient_id": patient.patient_id}), 201)
     path = f"/copilot/conversations/{chat['conversation_id']}/messages"

@@ -43,6 +43,10 @@ Use only what was said, in its own terms. Never add a finding, diagnosis, medici
 not dictated. Use an empty string for a section that was not mentioned."""
 
 
+SCHEMA = {"type": "object", "additionalProperties": False, "required": list(SECTIONS),
+          "properties": {name: {"type": "string"} for name in SECTIONS}}
+
+
 class State(TypedDict, total=False):
     note_id: int
     failed: bool
@@ -64,7 +68,7 @@ def structure_transcript(transcript):
     """(sections, method)."""
     if LLMClient.is_configured():
         try:
-            text, model = LLMClient.chat(PROMPT, transcript, json_mode=True)
+            text, model = LLMClient.chat(PROMPT, transcript, schema=SCHEMA)
             data = json.loads(text)
             sections = {name: str(data.get(name) or "") for name in SECTIONS}
             # A number that was never dictated could be a wrong dose.

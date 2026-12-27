@@ -231,12 +231,23 @@ diagnoses{name,date}, medications{name,dosage,frequency,duration,date,prescriber
 labs{name,value,unit,reference_range,flag,date}, vitals{name,value,unit,date},
 allergies{name}, followups{text,date}, referrals{text,date}.
 Every item also needs "quote": the exact substring of the excerpt that supports it.
-Copy values exactly as printed. Use null for anything not printed. Do not infer,
+Copy values exactly as printed. Use an empty string for anything not printed. Do not infer,
 calculate or interpret; set "flag" only if the document prints one."""
 
 
+def _object(properties):
+    return {"type": "object", "properties": properties,
+            "required": list(properties), "additionalProperties": False}
+
+
+LLM_SCHEMA = _object({
+    category: {"type": "array", "items": _object(
+        {field: {"type": "string"} for field in (*FIELDS[category], "quote")})}
+    for category in CATEGORIES})
+
+
 def _llm(chunk_text):
-    text, model = LLMClient.chat(LLM_PROMPT, chunk_text, json_mode=True)
+    text, model = LLMClient.chat(LLM_PROMPT, chunk_text, schema=LLM_SCHEMA)
     try:
         data = json.loads(text)
         if not isinstance(data, dict):
@@ -314,6 +325,7 @@ class ClinicalExtractor:
         key_text = _squash(key_value)
         if key_text not in squashed and key_text.replace(" ", "") not in squashed.replace(" ", ""):
             return None
-        item = {field: raw.get(field) for field in FIELDS[category]}
+        item = {field: raw.get(field) if raw.get(field) != "" else None
+                for field in FIELDS[category]}
         item["quote"] = str(quote)
         return item

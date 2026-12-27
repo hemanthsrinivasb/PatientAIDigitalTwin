@@ -13,7 +13,7 @@ from data_processing.clinical_extractor import ClinicalExtractor, normalize_date
 from rag.bm25 import BM25Retriever, tokenize
 from rag.hybrid import reciprocal_rank_fusion
 from rag.llm_client import LLMClient
-from utils import config
+from utils import config, llm_api
 from utils.llm_api import LLMError
 
 
@@ -81,9 +81,12 @@ class Stub(BaseHTTPRequestHandler):
         Stub.seen.append((self.path, self.headers["Authorization"],
                           json.loads(self.rfile.read(length))))
         status, body = Stub.replies.pop(0)
-        payload = json.dumps(body).encode()
+        payload = body.encode()
         self.send_response(status)
+        self.send_header("Content-Type",
+                         "text/event-stream" if status == 200 else "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        self.send_header("retry-after-ms", "1")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -96,35 +99,60 @@ def stub(monkeypatch):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Stub)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     Stub.replies, Stub.seen = [], []
-    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
-    monkeypatch.setattr(config, "LLM_MODEL", "stub-model")
-    monkeypatch.setattr(config, "LLM_BASE_URL", f"http://127.0.0.1:{server.server_port}")
-    monkeypatch.setattr("utils.llm_api.time.sleep", lambda _: None)
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(config, "ANTHROPIC_MODEL", "stub-model")
+    monkeypatch.setattr(llm_api, "API_URL", f"http://127.0.0.1:{server.server_port}")
     yield Stub
     server.shutdown()
     server.server_close()
 
 
-def chat_reply(content, finish="stop"):
-    return 200, {"model": "stub-model", "choices": [
-        {"message": {"content": content}, "finish_reason": finish}]}
+def chat_reply(content, stop="end_turn"):
+    """One streamed Messages API response."""
+    events = [
+        {"type": "message_start", "message": {
+            "id": "msg_stub", "type": "message", "role": "assistant", "model": "stub-model",
+            "content": [], "stop_reason": None, "stop_sequence": None,
+            "usage": {"input_tokens": 1, "output_tokens": 1}}},
+        {"type": "content_block_start", "index": 0,
+         "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0,
+         "delta": {"type": "text_delta", "text": content}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None},
+         "usage": {"output_tokens": 1}},
+        {"type": "message_stop"}]
+    return 200, "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+
+
+def failure(status):
+    return status, json.dumps({"type": "error", "error": {"type": "api_error", "message": "no"}})
 
 
 def test_chat_request_retry_and_errors(stub):
-    stub.replies = [(500, {}), chat_reply("answer")]
+    stub.replies = [failure(500), chat_reply("answer")]
     assert LLMClient.chat("system", "user") == ("answer", "stub-model")
-    path, authorization, payload = stub.seen[-1]
-    assert path == "/chat/completions" and authorization == "Bearer test-key"
-    assert payload["messages"][1] == {"role": "user", "content": "user"}
-    assert payload["max_completion_tokens"] > 0 and len(stub.seen) == 2
+    path, key, payload = stub.seen[-1]
+    assert path.startswith("/v1/messages") and key == "Bearer test-key" and len(stub.seen) == 2
+    assert payload["system"] == "system" and payload["max_tokens"] > 0
+    assert payload["messages"] == [{"role": "user", "content": "user"}]
+    assert "format" not in payload["output_config"]
 
-    stub.replies, stub.seen = [(401, {})], []
+    stub.replies, stub.seen = [chat_reply("{}")], []
+    LLMClient.chat("s", "u", schema={"type": "object"})
+    assert stub.seen[0][2]["output_config"]["format"]["type"] == "json_schema"
+
+    stub.replies, stub.seen = [failure(401)], []
     with pytest.raises(LLMError, match="401"):
         LLMClient.chat("s", "u")
     assert len(stub.seen) == 1, "authentication errors are not retried"
 
-    stub.replies = [chat_reply("partial", "length")]
+    stub.replies = [chat_reply("partial", "max_tokens")]
     with pytest.raises(LLMError, match="cut off"):
+        LLMClient.chat("s", "u")
+
+    stub.replies = [chat_reply("", "refusal")]
+    with pytest.raises(LLMError, match="refused"):
         LLMClient.chat("s", "u")
 
 

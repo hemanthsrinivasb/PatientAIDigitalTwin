@@ -35,7 +35,7 @@ $values = [ordered]@{
     APP_ENV = 'production'; FRONTEND_ORIGIN = $Url
     HEALTHCARE_DATA_ROOT = Join-Path $live.Folder 'data'
     HEALTHCARE_VECTOR_PATH = Join-Path $live.Folder 'vector_db'
-    LLM_DISABLED = '1'; ALLOW_INSECURE_LLM_TLS = 'false'; ALLOW_LANGSMITH = 'false'
+    LLM_DISABLED = '1'; ALLOW_LANGSMITH = 'false'
     RATE_LIMITS = 'true'; RUN_WORKER = 'true'
     LIVE_API_PORT = "$ApiPort"; LIVE_WEB_PORT = "$WebPort"; LIVE_CONTACT = $Contact
 }

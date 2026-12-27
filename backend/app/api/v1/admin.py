@@ -246,10 +246,8 @@ def health(db: Db, user=require("admin.monitor")):
              "Loaded" if models.ready() else "Still loading, or not available"),
         item("Disk", "OK" if disk.free > 5e9 else "WARNING", f"{disk.free / 1e9:.0f} GB free"),
         item("Language model", "NOT_TESTED" if LLMClient.is_configured() else "NOT_CONFIGURED",
-             f"{shared.LLM_MODEL}. Set up, but this check does not contact it"
+             f"{shared.ANTHROPIC_MODEL}. Set up, but this check does not contact it"
              if LLMClient.is_configured() else "Answers list matching records only"),
-        item("Certificate checks", "WARNING" if config.INSECURE_LLM_TLS else "OK",
-             "Switched off for the language model" if config.INSECURE_LLM_TLS else "On"),
         item("Speech to text", "OK" if speech.provider() else "NOT_CONFIGURED",
              "Set up" if speech.provider() else "Doctors type or paste transcripts"),
         item("Email", "OK" if email.configured() else "NOT_CONFIGURED",

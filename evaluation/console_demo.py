@@ -5,7 +5,7 @@ End-to-end demonstration through the real console menus.
 
 Uses a temporary database, vector store and data folder, so your own data is
 not touched. A synthetic patient logs in, uploads the sample documents and
-asks questions. With LLM_API_KEY in .env the answers come from the real
+asks questions. With ANTHROPIC_API_KEY in .env the answers come from the real
 model; without it the LLM step is reported as not called. Only the keyboard
 input is scripted.
 """

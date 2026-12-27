@@ -78,8 +78,3 @@ if not _flag("ALLOW_LANGSMITH"):
         os.environ[_name] = "false"
 
 from utils import config as shared  # noqa: E402  (needs the path and variables above)
-
-INSECURE_LLM_TLS = _flag("ALLOW_INSECURE_LLM_TLS")
-if not INSECURE_LLM_TLS:
-    # The root .env may switch certificate checks off; that alone is not enough here.
-    shared.LLM_VERIFY_SSL = True

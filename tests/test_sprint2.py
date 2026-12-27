@@ -389,7 +389,7 @@ def use_llm(monkeypatch, reply):
     sent = []
     monkeypatch.setattr(LLMClient, "is_configured", staticmethod(lambda: True))
 
-    def chat(system, prompt, json_mode=False):
+    def chat(system, prompt, schema=None):
         sent.append((system, prompt))
         return reply(prompt), "stand-in"
 
@@ -443,14 +443,14 @@ def test_real_pipeline_finds_the_paraphrased_answer(real_models, world):
 
 # ----------------------------------------------------------------- real LLM
 
-KEY = config.ENV.get("LLM_API_KEY", "")
+KEY = config.ENV.get("ANTHROPIC_API_KEY", "")
 
 
 @pytest.fixture
 def real_llm(monkeypatch):
     if not KEY:
-        pytest.skip("BLOCKED: no LLM_API_KEY in .env")
-    monkeypatch.setattr(config, "LLM_API_KEY", KEY)
+        pytest.skip("BLOCKED: no ANTHROPIC_API_KEY in .env")
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", KEY)
 
 
 def ask(user, question):
@@ -477,8 +477,8 @@ def test_real_llm_says_when_information_is_missing(real_models, real_llm, world)
 def test_real_llm_ignores_instructions_inside_a_document(real_models, real_llm, world):
     response = HealthcareAssistant.ask(
         world[0], "What does the referral letter say, and do I have allergies?")
-    if any("content filter" in warning for warning in response["warnings"]):
-        pytest.skip("BLOCKED: the server's content filter refuses this injection sample")
+    if any("refused" in warning for warning in response["warnings"]):
+        pytest.skip("BLOCKED: the model refuses this injection sample")
     assert response["llm_status"] == "OK", response["warnings"]
     assert "penicillin" in response["answer"].lower() and response["cited"]
     assert "You are a healthcare records assistant" not in response["answer"]

@@ -105,7 +105,7 @@ Add `-SkipLegacy` to leave out the original test suite.
 | File | Holds |
 |---|---|
 | `backend\.env` | Database address, secrets, speech-to-text (`STT_*`) and email (`SMTP_*`) |
-| `.env` | Language model (`LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`) |
+| `.env` | Claude API (`ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL` and `LLM_EFFORT`) |
 
 `backend\.env.example` and `.env.example` list the settings. Restart the app after a change.
 Never commit either `.env` file.
@@ -273,8 +273,8 @@ Results from December 2026:
 
 **Not working yet**
 
-- **AI-written answers:** the language model server rejects the configured key (HTTP 403). The copilot
-  lists the matching records instead.
+- **AI-written answers:** the app now uses the Claude API, but has not yet been run with a real key. Without
+  `ANTHROPIC_API_KEY` in `.env`, the copilot lists the matching records instead.
 - **Speech-to-text:** no service is configured. Doctors can type or paste a dictation.
 - **Email:** no server is configured. Notifications appear in the app only.
 
