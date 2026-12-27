@@ -1,239 +1,287 @@
-# AI Patient Digital Twin Platform
+# AI Patient Digital Twin and Care Coordination Platform
 
-**Python CLI | SQLAlchemy 2.x | SQLite | Document ETL | ChromaDB | Patient-authorized retrieval**
+A web application that brings a patient's records, appointments, consents and care team together in
+one place, with AI help that a clinician always reviews. The website carries the name "Meridian".
 
-> Project handoff and implementation status, updated December 2026. This README reflects the implementation described and tested during development conversations. It is not a substitute for running the tests against the current checkout.
+It runs directly on Windows. The original console application is still in the repository and still
+works, but the website does not need it (see [The console application](#the-console-application)).
 
-## Databases from before December 2026 (do this first)
+- [How to run the project](#how-to-run-the-project)
+- [What was built](#what-was-built)
+- [How it fits together](#how-it-fits-together)
+- [Putting it online](#putting-the-web-application-online-from-your-own-pc-free)
+- [Retrieval evaluation](#retrieval-evaluation)
+- [Current status](#current-status)
 
-The schema went from 54 to 30 tables, and there is no upgrade script. If your `healthcare.db`
-is older, close the application, rename or delete the file and run `python main.py` to create a
-new one. Accounts and records in the old file are not carried over. `python seed_data.py` adds
-the test logins.
+## How to run the project
 
-## Consent, appointments and patient tools
+Run every command in PowerShell from the project folder.
 
-- A doctor sees a patient only with an accepted appointment **and** that patient's consent
-  for that doctor. Booking with YES grants it; the patient can revoke it under Consents.
-- Patient menu: cancel / reschedule (under Appointments), Notifications, Who Accessed My
-  Records, Medications & Follow-ups, Export Health Summary (PDF, saved in
-  `data/exports/`).
-- Doctor menu: Notifications, and My Availability (working days, hours and leave), and a
-  Pre-visit Brief under Appointments. Prescribing warns about allergies and duplicate medicines.
-- Patient Appointments has My Waitlist; a full day offers to join it.
-- An existing 30-table database gets the new columns and `waitlist` table automatically at startup.
+### Before the first run
 
-## Hybrid search, assistant and EHR (current)
+| You need | Notes |
+|---|---|
+| Windows 11 | Windows 10 has not been tried |
+| Python 3 | Tested with 3.13 |
+| Node.js 20 or newer | Tested with 22 |
+| Internet access | For the packages and, on first use, the local search models |
+| `model_ocr\craft_mlt_25k.pth` (83 MB) | Only to read scanned documents. It is too large for the git server, so copy it in by hand after cloning |
 
-See [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md) for status, limitations and test results, and
-[SPRINT2_REPORT.md](SPRINT2_REPORT.md) for re-ranking, grounding, evaluation and the demo
-(`python -m evaluation.console_demo`).
+PostgreSQL does not have to be installed: setup can download a private copy into `var\`.
 
-- AI Assistant: patient menu 9, doctor menu 5 (pick an assigned patient), organization menu 5.
-- Retrieval: authorized SQL records + BM25 + ChromaDB, fused with Reciprocal Rank Fusion, then re-ranked
-  by a local cross-encoder. Embeddings use a local MiniLM model by default.
-- OpenAI is used only if `OPENAI_API_KEY` is set in `.env` (see `.env.example`). Without it, answers list matching
-  records and extraction uses rules.
-- Fields extracted from documents are stored in `clinical_extractions` and shown in the EHR as unverified.
+### 1. Set up (once per computer)
 
-Where the older handoff text below conflicts with this section or the report, the report is current.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -DownloadPostgres -Demo
+```
 
-## Overview
+This creates the Python environment, `backend\.env` with random secrets, the database, fictional demo
+data and the website packages. It can be run again safely: an existing `backend\.env` and database are kept.
 
-The AI Patient Digital Twin Platform is a role-based healthcare console application for **PATIENT**, **DOCTOR**, and **ORGANIZATION** users. It manages healthcare records and document ingestion, prepares validated document chunks for retrieval, and links relational records with a persistent vector index.
+| Option | What it does |
+|---|---|
+| `-Demo` | Adds the fictional demo accounts and records |
+| `-DownloadPostgres` | Downloads PostgreSQL (330 MB) if no complete installation is found |
+| `-PgBin D:\pg\bin` | Uses the PostgreSQL programs in that folder |
+| `-DatabaseUrl postgresql+psycopg://user:password@host:5432/db` | Uses your own database |
+| `-ImportLegacy` | Copies the console app's `healthcare.db`, which is only read. Works only while the new database has no users |
+| `-SkipFrontend` | Skips the website packages |
 
-**Current interface:** Python CLI. **Future architecture:** independently removable `menus/` console interface and separate FastAPI `api/`, both using shared UI-independent services, repositories, and ORM models. FastAPI is **not yet implemented**.
+`-PgBin`, `-DatabaseUrl` and `-DownloadPostgres` apply only while `backend\.env` does not exist yet.
 
-## Implemented workflow
+Without `-Demo`, create the first administrator yourself, with the database running:
 
-1. Patient uploads a PDF, DOCX, or supported image into managed patient-specific storage.
-2. `data_processing/processor.py` extracts text (OCR for images/scanned content when local models are available), cleans it, and creates chunks.
-3. `ETLPipeline` repairs encoding (`ftfy`), normalizes Unicode and whitespace, removes duplicate chunks, and validates quality.
-4. Only `VALID` chunks are persisted in `healthcare.db` using SQLAlchemy. Review-required and rejected chunks are retained in ETL output, not automatically indexed.
-5. The system generates 384-dimensional semantic vectors with the local `all-MiniLM-L6-v2` model (word hashing is only the fallback).
-6. ChromaDB persists embeddings and metadata; `vector_metadata` in SQLite maps vectors back to current chunk IDs.
-7. Patient-authorized retrieval filters candidates against active healthcare documents, current chunks, and vector metadata in SQLite.
-8. Reprocessing replaces current chunks and synchronizes vectors, removing stale entries. Soft deletion marks a document `DELETED`, records an audit event, and triggers vector cleanup.
+```powershell
+.venv\Scripts\python backend\scripts\create_admin.py
+```
 
-**Pipeline:** Upload → Extract/OCR → Chunk → Sanitize → Deduplicate → Validate → SQLAlchemy/SQLite → Embed → ChromaDB → Authorized retrieval.
+### 2. Start
 
-## Project structure (key files)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+| Open | Address |
+|---|---|
+| Website | http://localhost:3000 |
+| API documentation | http://localhost:8000/docs |
+
+The copilot and document reading need about 30 seconds after a start to load their models.
+Add `-Dev` to reload on code changes, or `-ApiPort` and `-WebPort` to use other ports.
+
+### 3. Sign in
+
+Every demo account uses the password `Meridian-Demo-1`. All of these people are fictional.
+
+| Account | Role |
+|---|---|
+| `patient@demo.local` | Patient |
+| `doctor@demo.local`, `cardiologist@demo.local` | Doctors |
+| `newdoctor@demo.local` | Doctor waiting for licence verification |
+| `nurse@demo.local` | Nurse |
+| `coordinator@demo.local` | Care coordinator |
+| `caregiver@demo.local` | Caregiver of the demo patient |
+| `admin@demo.local` | Administrator |
+
+### 4. Stop
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
+```
+
+Add `-KeepDatabase` to leave PostgreSQL running.
+
+### Run the tests
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test.ps1
+```
+
+Add `-E2E` for the browser tests, which need Microsoft Edge and the app running with demo data.
+Add `-SkipLegacy` to leave out the original test suite.
+
+### Settings
+
+| File | Holds |
+|---|---|
+| `backend\.env` | Database address, secrets, speech-to-text (`STT_*`) and email (`SMTP_*`) |
+| `.env` | Language model (`LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`) |
+
+`backend\.env.example` and `.env.example` list the settings. Restart the app after a change.
+Never commit either `.env` file.
+
+**Back up `backend\.env`.** It holds the encryption keys, and uploaded documents cannot be opened without them.
+
+### If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| "Port 3000/8000 is already in use" | Run `scripts\stop.ps1`, or start with `-WebPort` / `-ApiPort` |
+| "No complete PostgreSQL was found" | Run setup with `-DownloadPostgres` |
+| "Run scripts\setup.ps1 first" | `backend\.env` is missing; run setup |
+| Anything else | Read the logs in `var\logs\` |
+
+### Docker (not tested)
+
+`docker-compose.yml` and the Dockerfiles are written but have never been run.
+Copy `backend\.env.example` to `backend\.env.docker`, fill in the keys, then:
+
+```powershell
+docker compose --env-file backend/.env.docker up --build
+```
+
+## Putting the web application online (from your own PC, free)
+
+The site is served by this computer and published with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel):
+a free account, no card, HTTPS, and an address like `https://pc.your-tailnet.ts.net`. It is down whenever the
+PC is off, asleep or offline. Tailscale's free plan is for non-commercial use only.
+
+The live copy has its own database (`healthcare_live`), keys (`backend/.env.live`), files (`var/live/`),
+ports (8100, 3100) and website build. It never contains your working data or the demo accounts.
+
+Once:
+
+1. Run `scripts\setup.ps1` if you have not already.
+2. Install Tailscale from <https://tailscale.com/download> and sign in. To get a tidy address, rename the
+   machine in the Tailscale admin console before the next step.
+3. `scripts\live-setup.ps1 -Contact "you@example.com"` (the address shown on the privacy page).
+4. `scripts\live-admin.ps1` to create your administrator.
+5. `scripts\live-start.ps1`. The first time, Tailscale may print a link to approve Funnel; open it.
+6. `scripts\live-autostart.ps1` to start at sign-in. In Windows power settings, turn sleep off while plugged in.
+
+Day to day: `scripts\live-stop.ps1` takes it offline, `scripts\live-start.ps1` rebuilds and publishes
+(add `-SkipBuild` if the code has not changed), `scripts\backup.ps1 -Verify -CopyTo E:\Backups` backs it up.
+Keep a copy of `backend/.env.live` somewhere safe and separate: without it the stored files cannot be opened.
+Logs are in `var/live/logs`.
+
+The outside AI service is off for the live copy (`LLM_DISABLED=1`). Email needs the `SMTP_*` lines in
+`backend/.env.live`; run `live-start.ps1` again after editing that file.
+
+**Before real patient data goes in**
+
+- Turn on disk encryption (BitLocker). Text read from reports and the search index are not encrypted by the app.
+- Restore a backup successfully and keep a copy off the PC.
+- Read `/privacy`, correct anything that is not true for you, and find out which data protection law applies.
+- Have the public setup security reviewed. Anyone on the internet can reach the sign-up page.
+
+## What was built
+
+### Portals
+
+| Portal | Used by | Main screens |
+|---|---|---|
+| Patient | Patients and caregivers | Digital twin, timeline, records, copilot, symptom check, appointments, consent and access log |
+| Provider | Doctors, nurses and care coordinators | Patient list, consultation, document review, prescriptions, referrals, follow-ups |
+| Administrator | Administrators | Users and doctor verification, roles, audit log, consents, monitoring, laboratories and specialties |
+
+People see only the screens their role allows.
+
+### Features
+
+- **Digital twin:** current conditions, medicines, allergies and results, each with its source.
+  Conflicting information is flagged for a doctor to resolve.
+- **Timeline:** the patient's history in date order.
+- **Documents:** PDF, Word and image upload with text recognition, versions and encrypted storage.
+- **Document review:** values read from a document stay unverified until a doctor approves them.
+- **Copilot:** answers questions from the patient's own records, with citations.
+- **Symptom check:** suggests which specialist to see and stops with an urgent message for emergency
+  signs. It uses fixed rules and never names a diagnosis.
+- **Appointments:** booking, rescheduling, waitlist, doctor availability and follow-ups.
+- **Consultations:** pre-visit brief, clinical notes and voice notes, which count only once the doctor signs.
+- **Prescriptions:** drafts are checked for allergies and duplicate medicines.
+- **Referrals:** created by a doctor and tracked to completion.
+- **Notifications:** shown in the app; also by email once an email server is configured.
+
+- **3D twin:** an animated person matching the patient's age and gender, with findings on the body,
+  a year slider, and what changed since the last visit.
+- **Tap where it hurts:** marked places and severity feed the specialist suggestion and the doctor's briefing.
+- **Medicine orders:** prescribed medicines only, tracked to delivery by a pharmacist who cannot see the
+  health record. Payments are a demo and take no money.
+- **Nearby doctors:** search by specialty on OpenStreetMap.
+
+### Safety and security
+
+- A doctor needs the patient's consent to open their record. The patient can withdraw it at any time.
+- Only a doctor can approve a prescription or a value read from a document.
+- Administrators cannot open patient records.
+- Patient text goes to an external language model only if that patient allows it. This is off by default.
+- Short-lived sign-ins, optional two-step verification, account lockout and rate limits.
+- Uploaded files are encrypted, and audit log entries cannot be edited.
+
+## How it fits together
 
 ```text
-AI_Patient_Digital_Twin/
-├── main.py
-├── database.py
-├── schema.sql
-├── requirements.txt
-├── models/
-│   ├── user.py, patient.py, doctor.py, organization.py
-│   ├── healthcare_document.py
-│   ├── repository_entities.py       # KnowledgeDocument, DocumentChunk, VectorMetadata
-│   ├── document_entities.py         # DocumentVersion, AuditLog
-│   ├── clinical_entities.py, ehr_entities.py
-│   └── ...
-├── repository/
-│   ├── document_chunk_repository.py
-│   ├── vector_repository.py
-│   └── ...
-├── services/
-│   ├── document_service.py
-│   ├── document_ingestion_service.py
-│   ├── etl_service.py
-│   ├── vector_sync_service.py
-│   ├── ehr_service.py
-│   └── ...
-├── data_processing/                # Renamed from ingestion/
-│   ├── processor.py, pdf_loader.py, docx_loader.py, ocr_loader.py
-│   ├── cleaner.py, chunker.py, metadata_extractor.py
-│   ├── chunk_loader.py, encoding_fixer.py, text_sanitizer.py
-│   ├── duplicate_detector.py, chunk_validator.py
-│   ├── validation_report.py, etl_pipeline.py
-│   ├── extraction_schema.py, nuextract_service.py
-│   └── ...
-├── rag/
-│   ├── embedding_service.py
-│   ├── vector_store.py
-│   └── retriever.py
-├── menus/                          # Current console menus
-├── utils/
-├── tests/
-├── data/
-│   ├── input/                      # Samples and managed patient uploads
-│   ├── processed/                  # Raw extraction/chunk output
-│   └── sanitized/
-│       └── knowledge_document_<id>/
-│           ├── sanitized_chunks.json
-│           └── validation_report.json
-├── model_ocr/                      # Locally supplied OCR weights, if available
-├── vector_db/                      # ChromaDB persistent storage
-└── healthcare.db                   # Application SQLite database
+Browser -> Website (Next.js, port 3000) -> API (FastAPI, port 8000) -> PostgreSQL (port 5433)
+                                              |
+                                              +-> Background jobs (inside the API process)
+                                              +-> Document reading and search (on this computer)
+                                              +-> Language model, speech-to-text, email (optional)
 ```
 
-Some files shown are phase-specific or planned and may not exist in every checkout. Check the repository before importing them. In particular, NuExtract model inference is blocked until approved local weights are available.
+| Folder | Contents |
+|---|---|
+| `backend\app\` | API routes, permissions, AI workflows (`agents\`), background jobs |
+| `backend\alembic\` | Database migrations |
+| `backend\scripts\` | Demo data, import from the console app, first administrator |
+| `frontend\src\` | Website pages and components |
+| `scripts\` | Set up, start, stop and test |
+| `models\`, `repository\`, `services\`, `utils\`, `database.py` | Data model and business rules, shared with the console app |
+| `data_processing\`, `rag\` | Document reading, search and answers, shared with the console app |
+| `tests\`, `backend\tests\`, `frontend\e2e\` | Original, API and browser tests |
+| `var\` | Local database, uploads, search index and logs. Never committed |
 
-## Databases and storage
+**Main technology:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL, LangGraph, ChromaDB, Next.js,
+React, TypeScript, Tailwind CSS and Playwright.
 
-| Store | Owner | Purpose |
-|---|---|---|
-| `healthcare.db` | SQLAlchemy ORM | Users, patients, clinical records, documents, validated chunks, audit logs, vector references |
-| `vector_db/` | ChromaDB `PersistentClient` | Embeddings, collection metadata, similarity index |
-| `vector_db/chroma.sqlite3` | ChromaDB internal | ChromaDB persistence; do not modify with application SQL |
-| `data/processed/` | Document processor | Raw extracted/chunked JSON for traceability |
-| `data/sanitized/knowledge_document_<id>/` | ETL | Validated chunks and per-document validation report |
+### The console application
 
-`knowledge_documents.file_path` uses stable references such as `healthcare-document://<document_id>`. `vector_metadata.vector_store_reference` uses identifiers such as `chunk_<chunk_id>`. The patient-facing document ID and knowledge document ID are **not interchangeable**.
+The website replaces the console app for everyday use. The old interface is `main.py` and `menus\`, and
+it keeps its own data in `healthcare.db`. **The two do not share data:** a change in one does not appear
+in the other. The Organization role exists only in the console app; the website's administrator takes over
+managing users, doctors and laboratories.
 
-## Document lifecycle
+To open it, once setup has been run (the website does not have to be running):
 
-### Upload and reprocess
-
-- Verify authenticated patient ownership and active document status.
-- Extract and chunk the document; sanitize and validate **before** relational persistence.
-- `DocumentChunkRepository.save_validated_document()` replaces chunks in a SQLAlchemy transaction, captures obsolete vector references, and returns source-to-stored chunk mapping.
-- `VectorSyncService.sync_document()` generates embeddings, upserts ChromaDB records, writes vector metadata, removes stale vectors, and verifies consistency.
-- SQLite and ChromaDB cannot share a transaction. If vector synchronization fails, SQLite remains the source of truth and synchronization must be retried.
-
-### Delete
-
-- Default deletion is **soft deletion** (`healthcare_documents.status = DELETED`) with `audit_logs` entry.
-- Vector cleanup removes the document's ChromaDB vectors and related `vector_metadata`.
-- Historical SQLite chunks and the original managed document are preserved by default; permanent removal requires separately authorized cleanup.
-- Document-specific `data/processed/patient_<id>/document_<id>/` and `data/sanitized/knowledge_document_<id>/` folders can be removed by the **optional generated-artifact cleanup method**. Verify that this method is wired into `delete_document()` before claiming automatic folder removal is active. Do not delete shared sample files in `data/input/` or the entire `vector_db/` folder.
-- Authorized retrieval must reject deleted documents even when ChromaDB cleanup is incomplete.
-
-## Patient Document Management menu
-
-1. View Documents
-2. Upload Document
-3. View Document Details
-4. View ETL Pipeline Status
-5. View Extracted Chunks
-6. Reprocess Document
-7. Update Document
-8. Delete Document
-9. Back
-
-ETL status displays ingestion status, stored chunks, valid/review/rejected counts, duplicates removed, and locations of sanitized JSON and validation report.
-
-## Local setup (Windows CMD)
-
-From the project root:
-
-```cmd
-venv\Scripts\activate.bat
-python -m pip install -r requirements.txt
-python main.py
+```powershell
+.venv\Scripts\python main.py
 ```
 
-The requirements should include project dependencies as applicable: `SQLAlchemy`, `PyMuPDF`, `python-docx`, `easyocr`, `Pillow`, `nltk`, `ftfy`, `numpy`, `scikit-learn`, `chromadb`, and `pytest`. Check installed package compatibility with your Python version (development used Python 3.14.5). EasyOCR requires approved local model weights for offline execution.
+Do not delete `models\`, `repository\`, `services\`, `utils\`, `rag\`, `data_processing\` or
+`database.py`: the website uses them.
 
-Do **not** run `Base.metadata.create_all()` or schema migrations against an existing production database without a reviewed migration and backup. `database.py` uses a SQLAlchemy engine, `SessionLocal`/`get_session()`, and enables SQLite foreign keys.
+## Retrieval evaluation
 
-## Verification
+20 labelled questions over 60 chunks of synthetic documents, two patients. A small set: read it as a
+comparison between methods, not as a benchmark. Run with `python -m evaluation.evaluate_retrieval`.
 
-Run automated tests from the project root:
+| Method | P@1 | Recall@5 | MRR |
+|---|---|---|---|
+| Keyword (BM25) | 0.55 | 0.59 | 0.60 |
+| Vector (MiniLM) | 0.65 | 0.94 | 0.79 |
+| Both, rank fusion | 0.55 | 0.91 | 0.73 |
+| Fusion + cross-encoder re-ranking (used) | 0.80 | 0.92 | 0.87 |
 
-```cmd
-python -m pytest tests/test_etl_pipeline.py -v
-python -m pytest tests/test_automated_ingestion.py -v
-```
+## Current status
 
-Run vector synchronization verification using **actual test IDs**:
+Results from December 2026:
 
-```cmd
-python -c "from services.vector_sync_service import VectorSyncService; print(VectorSyncService.verify_sync(patient_id=1,document_id=5,knowledge_doc_id=4))"
-```
+| Tests | Result |
+|---|---|
+| API | 68 of 68 passed |
+| Browser | 54 of 55 passed. The one failure is an intermittent React start-up error (#418) on the sign-in page |
+| Original suite | 411 of 415 passed. The other 4 need a working language model |
 
-Expected consistency indicators: `synchronized: True`, no missing/stale vector IDs, and matching counts for SQLite chunks, ChromaDB vectors, and SQLAlchemy vector metadata. Replace example IDs before running.
+**Not working yet**
 
-Manual synthetic-data acceptance flow:
+- **AI-written answers:** the language model server rejects the configured key (HTTP 403). The copilot
+  lists the matching records instead.
+- **Speech-to-text:** no service is configured. Doctors can type or paste a dictation.
+- **Email:** no server is configured. Notifications appear in the app only.
 
-1. Upload a disposable PDF/DOCX through `python main.py`.
-2. Confirm ingestion, ETL, SQLite chunk persistence, and vector synchronization.
-3. View ETL Pipeline Status; inspect the two JSON outputs under `data/sanitized/knowledge_document_<id>/`.
-4. Reprocess the document and verify no stale vectors or duplicate current chunks remain.
-5. Test patient-authorized retrieval; confirm active, owned SQLite chunks are returned.
-6. Soft-delete the disposable document; verify it disappears from active documents and its vectors are excluded/removed.
-7. If generated-file cleanup is enabled, confirm only its document-specific processed/sanitized directories are removed.
+**Before using real patient data**
 
-**Reported verification:** The user confirmed successful manual upload, reprocessing, vector synchronization, retrieval, and deletion checks. Automated test code was provided, but no final vector integration test-suite result was shared. Do not equate implemented code with production readiness.
-
-## Security and operational notes
-
-- Use synthetic records for demonstrations; never commit patient PHI, database files, OCR weights, generated outputs, or vector stores.
-- ChromaDB metadata filters are **not authorization**. Retrieval verifies patient ownership, active document status, current chunk text, and vector metadata against SQLite.
-- The embedding model is general-purpose, not medical; `HashingVectorizer` is only the fallback. NuExtract 1.5-tiny integration is deferred until approved weights are accessible; structured clinical extraction and EHR auto-population are not confirmed complete.
-- OCR output may contain clinically significant recognition errors. ETL `VALID` means technical quality checks passed, not clinical correctness.
-- File operations and ChromaDB operations are not atomic with SQLite. Build durable retry/reconciliation handling before production use.
-- Soft deletion is not physical erasure; retention, audit, consent, access controls, and cleanup policy require review.
-- Avoid using `seed_data.py` cleanup against real data; broad deletion and foreign-key toggling are unsafe.
-
-Suggested `.gitignore` entries:
-
-```gitignore
-healthcare.db
-vector_db/
-model_ocr/
-model_nuextract/
-data/processed/
-data/sanitized/
-data/input/patient_*/
-__pycache__/
-.pytest_cache/
-venv/
-```
-
-Keep synthetic sample inputs under `data/input/` if desired. If any sensitive files were previously committed, `.gitignore` alone does not remove them from Git history.
-
-## Roadmap
-
-**Current focus:** stabilize and test the full document/vector lifecycle, including retriever authorization, deletion cleanup, vector reconciliation, and automated integration tests.
-
-**Next:** NuExtract clinical key-value extraction with source verification, structured clinical persistence, and Unified EHR display of clearly marked unverified data.
-
-**Later:** refactor all `input()`/`print()` presentation into removable `menus/`; keep services UI-independent and repositories session-injectable; add an independent FastAPI `api/` with Pydantic schemas. Both interfaces should share one backend. FastAPI is **future work**, not part of the current CLI deliverable.
-
-## Handoff guidance
-
-Work incrementally, **one existing file at a time**. Review the current file before proposing edits. Do not recreate completed `VectorSyncService`, `DocumentChunkRepository`, `VectorRepository`, `VectorStore`, or `EmbeddingService`. Preserve existing schema and patient records. Supply complete file replacements when requested and Windows CMD commands for verification. Clearly distinguish code supplied, local test results, and features still pending.
+- Serve the site over HTTPS and set `APP_ENV=production` in `backend\.env`.
+- Encrypt the disk or database. Only uploaded files and two-step verification secrets are encrypted now;
+  database text and the search index are not.
+- Check the licences of doctors imported from the console app. The import marks them as verified.
+- Get a privacy and legal review. HIPAA and GDPR compliance has not been assessed.

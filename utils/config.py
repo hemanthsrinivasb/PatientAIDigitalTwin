@@ -33,7 +33,10 @@ ENV = _read_env_file(PROJECT_ROOT / ".env")
 OFFLINE = os.environ.get("HEALTHCARE_OFFLINE") == "1"
 
 # The language model: any server with an OpenAI-compatible chat API.
-LLM_API_KEY = "" if OFFLINE else ENV.get("LLM_API_KEY", "")
+# LLM_DISABLED=1 keeps every record on this machine while search stays at full
+# strength. It can only switch the outside service off, never on.
+LLM_API_KEY = ("" if OFFLINE or os.environ.get("LLM_DISABLED") == "1"
+               else ENV.get("LLM_API_KEY", ""))
 LLM_MODEL = ENV.get("LLM_MODEL", "")
 LLM_BASE_URL = ENV.get("LLM_BASE_URL", "").rstrip("/")
 # Set to false only for a trusted server with a broken certificate: the key and
@@ -58,7 +61,7 @@ RERANK_TOP_K = int(ENV.get("RERANK_TOP_K", "5"))
 RERANK_BATCH_SIZE = int(ENV.get("RERANK_BATCH_SIZE", "16"))
 # Optional: drop candidates scoring below this. Off by default: on the
 # evaluation set some correct passages score as low as unrelated ones
-# (see SPRINT2_REPORT.md), so any cut-off would hide real answers.
+# (see the retrieval evaluation in README.md), so any cut-off would hide real answers.
 # Score scales differ between models.
 RERANK_MIN_SCORE = float(ENV.get("RERANK_MIN_SCORE", "-inf"))
 

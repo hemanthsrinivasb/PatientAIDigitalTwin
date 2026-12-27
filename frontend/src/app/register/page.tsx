@@ -52,6 +52,7 @@ function RegisterForm({ kind }: { kind: Kind }) {
         <Field label="Allergies (optional)" hint="Separate with commas." className="sm:col-span-2"><Input {...register("allergies")} /></Field>
         <Field label="Medical history (optional)" className="sm:col-span-2"><Textarea {...register("medical_history")} /></Field>
       </>}
+      <p className="text-sm text-muted sm:col-span-2">Creating an account means your details are stored as the <Link href="/privacy" target="_blank" className="font-semibold text-haem underline">privacy notice</Link> describes.</p>
       <Button type="submit" busy={isSubmitting} className="sm:col-span-2">Create account</Button>
     </form>
   );

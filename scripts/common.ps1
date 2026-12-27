@@ -81,6 +81,22 @@ function Start-LocalPostgres {
     Start-Sleep -Seconds 1
 }
 
+# Ends a process and everything it started.
+function Stop-Tree([int]$Id) {
+    foreach ($child in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$Id" -ErrorAction SilentlyContinue)) { Stop-Tree $child.ProcessId }
+    Stop-Process -Id $Id -Force -ErrorAction SilentlyContinue
+}
+
+# The id in a pid file, but only while it still belongs to this app: a stale one may
+# by now belong to an unrelated program.
+function Get-ServerId([string]$PidFile) {
+    if (-not (Test-Path $PidFile)) { return $null }
+    $id = [int](Get-Content $PidFile)
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+    if ($process -and $process.CommandLine -match 'uvicorn app\.main:app|next\\dist\\bin\\next') { return $id }
+    return $null
+}
+
 # Official portable build, kept inside the project. Installs nothing on the system.
 function Get-PortablePostgres {
     $zip = Join-Path $Var 'pgsql.zip'

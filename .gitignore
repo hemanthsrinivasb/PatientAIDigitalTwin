@@ -75,6 +75,7 @@ var/
 backups/
 frontend/node_modules/
 frontend/.next/
+frontend/.next-*/
 frontend/playwright-report/
 frontend/test-results/
 *.tsbuildinfo
