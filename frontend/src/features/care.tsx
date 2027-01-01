@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "@/lib/motion";
 import clsx from "clsx";
 import { MapPin, Mic, Plus, ShoppingBag, Square, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -178,7 +179,7 @@ export function Symptoms({ patientId }: { patientId: number }) {
   // A clinician's figure takes age and gender from the twin if it is already loaded: this tab must not count as opening it.
   const own = useGet<{ date_of_birth?: string | null; gender?: string | null }>(mine ? "/users/me/profile" : null), other = useQuery<Twin>({ queryKey: [`/patients/${patientId}/twin`], enabled: false }).data?.profile;
   const run = useAction(() => api<Triage>(`/patients/${patientId}/symptom-analysis`, "POST", { symptoms: text.trim(), places: places.map(({ region, side, severity, bone, at }) => ({ region, side, severity, bone, at })) }));
-  useEffect(() => { if (result) answer.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [result]);
+  useEffect(() => { if (result) answer.current?.scrollIntoView({ block: "nearest", behavior: isStill() ? "auto" : "smooth" }); }, [result]);
   const reason = [places.map((p) => `${placeName(p)} (${p.severity.toLowerCase()})`).join(", "), text.trim()].filter(Boolean).join(". ").slice(0, 1000), whole = reason && reason[0].toUpperCase() + reason.slice(1);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.1fr]">

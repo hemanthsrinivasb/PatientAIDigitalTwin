@@ -9,8 +9,10 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import type { Marker } from "@/components/figure";
 import { Guide } from "@/components/guide";
+import { Dust, PointerEffects } from "@/components/dust";
 import { Human } from "@/components/human";
 import { Logo } from "@/components/logo";
+import { isStill } from "@/lib/motion";
 import { useSession } from "@/lib/session";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -97,6 +99,7 @@ function Survey() {
   useGSAP(() => {
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
+      if (isStill()) return;
       gsap.timeline({ defaults: { ease: "power4.out" } })
         .from(".hero-line", { yPercent: 108, duration: 1.3, stagger: 0.13 }, 0.1)
         .from(".hero-rest", { opacity: 0, y: 16, duration: 0.9, stagger: 0.1 }, 0.8);
@@ -108,7 +111,7 @@ function Survey() {
   const markers = useMemo(() => (story ? LANDED[step] : now.markers), [story, step, now]);
   return (
     <div ref={root} className="relative bg-deep text-white">
-      <div className="stage pointer-events-none sticky top-0 z-0 h-dvh overflow-hidden">
+      <div className="stage pointer-events-none sticky top-0 z-0 h-dvh overflow-hidden text-[#ada6ff]"><Dust amount={90} />
         <svg aria-hidden viewBox="-500 -500 1000 1000" className="absolute left-1/2 top-[62%] size-[150vmin] -translate-x-1/2 -translate-y-1/2 opacity-25 lg:left-[73%] lg:top-1/2 lg:size-[118vmin]" fill="none" stroke="#8f82ff" strokeWidth="0.9">
           {[480, 443, 339, 184, 0].map((rx) => <ellipse key={rx} rx={rx} ry="480" />)}{[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((h) => <ellipse key={h} cy={h * 480} rx={Math.sqrt(1 - h * h) * 480} ry={Math.sqrt(1 - h * h) * 60} />)}
         </svg>
@@ -135,7 +138,7 @@ function Survey() {
               </h1>
               <p className="hero-rest mt-5 max-w-[44ch] text-lg text-white/85 lg:mt-6">Meridian reads your reports, prescriptions and visit notes, and places every result where it belongs. Your clinician confirms what matters.</p>
               <div className="hero-rest mt-6 flex flex-wrap gap-2 sm:gap-3">
-                <Link href="/register" className="press rounded-full bg-white px-6 py-3.5 font-semibold text-deep hover:bg-fluor max-sm:px-3.5 max-sm:py-3 max-sm:text-[0.95rem]">Create your record</Link>
+                <Link href="/register" className="press magnet rounded-full bg-white px-6 py-3.5 font-semibold text-deep hover:bg-fluor max-sm:px-3.5 max-sm:py-3 max-sm:text-[0.95rem]">Create your record</Link>
                 <Link href="/login" className="press rounded-full bg-white/10 px-6 py-3.5 font-semibold backdrop-blur-md hover:bg-white/20 max-sm:px-3.5 max-sm:py-3 max-sm:text-[0.95rem]">Sign in as a clinician</Link>
               </div>
             </div>
@@ -191,7 +194,7 @@ export default function Landing() {
           <h2 className="wide max-w-[13ch] text-[clamp(2.4rem,6vw,6rem)] leading-[0.96]">One record, seen from where you stand</h2>
           <div className="mt-16 lg:mt-24">
             {VIEWS.map(([title, text], i) => (
-              <div key={title} className="grid gap-x-12 gap-y-4 border-t border-ink/20 py-9 lg:grid-cols-[1fr_1.25fr] lg:py-12">
+              <div key={title} className="reveal-on-scroll grid gap-x-12 gap-y-4 border-t border-ink/20 py-9 lg:grid-cols-[1fr_1.25fr] lg:py-12">
                 <h3 className="text-2xl sm:text-3xl">{title}</h3>
                 <div><p className="max-w-[58ch] text-lg text-muted">{text}</p>
                   {i === 0 && <div className="mt-8 max-w-xl"><p className="ml-auto w-fit rounded-3xl rounded-br-md bg-action px-5 py-3 text-white">When was my last tetanus shot?</p><p className="mt-3 w-fit max-w-[44ch] rounded-3xl rounded-bl-md bg-surface px-5 py-3">Your records do not say. The copilot answers only from documents and visits it can cite.</p></div>}</div>
@@ -199,16 +202,16 @@ export default function Landing() {
           </div>
         </section>
         <section id="security" className="px-3">
-          <div className="stage overflow-hidden rounded-panel px-5 py-20 sm:px-12 lg:rounded-[2.5rem] lg:py-32">
-            <h2 className="wide max-w-[10ch] text-[clamp(2.8rem,9vw,9.5rem)] leading-[0.9]">Nobody looks without your say</h2>
+          <div className="stage relative overflow-hidden rounded-panel px-5 py-20 sm:px-12 lg:rounded-[2.5rem] lg:py-32">
+            <h2 className="grow-on-scroll wide max-w-[10ch] text-[clamp(2.8rem,9vw,9.5rem)] leading-[0.9]">Nobody looks without your say</h2>
             <dl className="mt-16 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:mt-28 lg:ml-auto lg:w-[68%]">
-              {PRIVACY.map(([title, text]) => <div key={title}><dt className="font-display text-2xl font-semibold">{title}</dt><dd className="mt-2 max-w-[44ch] text-lg text-white/80">{text}</dd></div>)}
+              {PRIVACY.map(([title, text]) => <div key={title} className="reveal-on-scroll"><dt className="font-display text-2xl font-semibold">{title}</dt><dd className="mt-2 max-w-[44ch] text-lg text-white/80">{text}</dd></div>)}
             </dl>
           </div>
         </section>
         <section className="mx-auto flex max-w-[100rem] flex-wrap items-end justify-between gap-10 px-5 py-24 sm:px-10 lg:py-40">
           <h2 className="wide max-w-[14ch] text-[clamp(2.4rem,6vw,6rem)] leading-[0.96]">Start with the last report you were handed</h2>
-          <Link href="/register" className="press rounded-full bg-action px-8 py-5 text-xl font-semibold text-white hover:bg-action-hover">Create your record</Link>
+          <Link href="/register" className="press magnet rounded-full bg-action px-8 py-5 text-xl font-semibold text-white hover:bg-action-hover">Create your record</Link>
         </section>
       </main>
       <footer className="mx-auto max-w-[100rem] px-5 pb-24 sm:px-10">
@@ -217,7 +220,7 @@ export default function Landing() {
           <nav aria-label="Footer" className="flex gap-8 font-semibold"><Link href="/login" className="hover:underline">Sign in</Link><Link href="/register" className="hover:underline">Register</Link><a href="#security" className="hover:underline">Privacy</a></nav>
         </div>
       </footer>
-      <Guide />
+      <Guide /><PointerEffects />
     </>
   );
 }

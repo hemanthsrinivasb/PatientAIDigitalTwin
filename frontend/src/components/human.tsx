@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { Hand, RotateCcw, RotateCw, ZoomOut } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useStill } from "@/lib/motion";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Figure, Pin, type Marker, type Site } from "./figure";
 import { personKey, type Tone, TONES } from "@/lib/avatar/person";
@@ -26,7 +26,7 @@ export function Human({ age, gender, markers = [], selected, onSelect, onMark, o
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), stage = useRef<AvatarStage | null>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>()), live = useRef(markers), drag = useRef<{ x: number; moved: number } | null>(null), told = useRef(onReady), look = useRef(scan), aim = useRef(focus);
-  const still = !!useReducedMotion(), key = personKey(age, gender);
+  const still = !!useStill(), key = personKey(age, gender);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading"), [close, setClose] = useState(false), [tone, setTone] = useState<Tone | null>(null);
   const [ripple, setRipple] = useState<{ x: number; y: number; n: number } | null>(null);
   useImperativeHandle(ref, () => ({ anchor: (region, side) => stage.current?.anchor(region, side) ?? null }), []);

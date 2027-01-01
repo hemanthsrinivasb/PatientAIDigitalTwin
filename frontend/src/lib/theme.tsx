@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "./motion";
 import { useCallback, useSyncExternalStore } from "react";
 
 export type ThemeChoice = "light" | "dark" | "system";
@@ -34,7 +35,7 @@ export function useTheme() {
   const theme = useSyncExternalStore(subscribe, () => resolve(stored()), () => "light" as const);
   const setChoice = useCallback((next: ThemeChoice, from?: { x: number; y: number }) => {
     const save = () => { try { if (next === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, next); } catch { /* only a preference */ } apply(next); listeners.forEach((l) => l()); };
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = isStill();
     const doc = document as Document & { startViewTransition?: (fn: () => void) => { ready: Promise<void> } };
     if (resolve(next) === resolve(stored()) || still || !doc.startViewTransition) return save();
     const { x, y } = from ?? { x: innerWidth / 2, y: 0 };

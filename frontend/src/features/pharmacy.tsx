@@ -1,4 +1,5 @@
 "use client";
+import { StageHome } from "@/components/stage-home";
 import clsx from "clsx";
 import { Banknote, Bike, Check, ClipboardCheck, House, PackageCheck, QrCode, ShoppingBag } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -104,6 +105,6 @@ function DeskCard({ order }: { order: Order }) {
 }
 export function PharmacyDesk() {
   const [view, setView] = useState<"open" | "all">("open"), [offset, setOffset] = useState(0), query = useGet<Paged<Order>>(`/medicine-orders?limit=20&offset=${offset}${view === "open" ? "&open=true" : ""}`, { refetchInterval: 20_000 });
-  return <><PageHead big title="Medicine orders" lead="You see the order and what was prescribed for it, not the health record." /><Tabs label="Show" value={view} onChange={(v) => { setView(v); setOffset(0); }} options={[["open", "Open"], ["all", "All"]]} />
+  return <><StageHome role="pharmacist" title="Medicine orders" lead="You see the order and what was prescribed for it, not the health record." /><Tabs label="Show" value={view} onChange={(v) => { setView(v); setOffset(0); }} options={[["open", "Open"], ["all", "All"]]} />
     <Load query={query}>{(p) => p.items.length ? <><ul className="space-y-5"><AnimatePresence>{p.items.map((o) => <DeskCard key={o.order_id} order={o} />)}</AnimatePresence></ul><Pager page={p} onChange={setOffset} /></> : <Section><Empty>{view === "open" ? "No open orders. New ones appear here by themselves." : "No orders yet."}</Empty></Section>}</Load></>;
 }

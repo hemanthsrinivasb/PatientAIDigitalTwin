@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { useReducedMotion } from "motion/react";
+import { useStill } from "@/lib/motion";
 import { useEffect, useRef } from "react";
 import type { Spot } from "@/lib/avatar/body";
 
@@ -48,7 +48,7 @@ export function Figure({ markers = [], selected, onSelect, dark, className, prog
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>());
-  const still = useReducedMotion();
+  const still = useStill();
   const live = useRef({ markers, selected }), redraw = useRef(() => {});
   useEffect(() => { live.current = { markers, selected }; });
 

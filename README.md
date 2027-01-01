@@ -194,6 +194,9 @@ People see only the screens their role allows.
 
 - **3D twin:** an animated person matching the patient's age and gender, with findings on the body,
   a year slider, and what changed since the last visit.
+- **Role scenes:** each staff home page has its own animated 3D person: a doctor catching reports, an
+  administrator typing at a desk, a pharmacist packing medicine, a nurse with a tablet and a caregiver.
+  Poses are computed in code. Settings has a calm mode, and the device's reduced-motion setting is respected.
 - **Tap where it hurts:** marked places and severity feed the specialist suggestion and the doctor's briefing.
 - **Medicine orders:** prescribed medicines only, tracked to delivery by a pharmacist who cannot see the
   health record. Payments are a demo and take no money.

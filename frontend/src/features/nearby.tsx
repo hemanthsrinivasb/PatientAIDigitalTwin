@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "@/lib/motion";
 import "leaflet/dist/leaflet.css";
 import clsx from "clsx";
 import { ExternalLink, LocateFixed, MapPin, Navigation, Phone } from "lucide-react";
@@ -44,7 +45,7 @@ function MapView({ centre, places, picked, onPick }: { centre: Spot; places: Pla
       m.fitBounds(L.latLngBounds([[centre.lat, centre.lon], ...shown.map((p) => [p.lat, p.lon] as [number, number])]).pad(0.15), { maxZoom: 15 });
     });
   }, [ready, centre, places]);
-  useEffect(() => { const p = places.find((x) => x.id === picked); if (p && map.current) map.current.flyTo([p.lat, p.lon], Math.max(map.current.getZoom(), 15), { duration: 0.8, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches }); }, [picked, places]);
+  useEffect(() => { const p = places.find((x) => x.id === picked); if (p && map.current) map.current.flyTo([p.lat, p.lon], Math.max(map.current.getZoom(), 15), { duration: 0.8, animate: !isStill() }); }, [picked, places]);
   return <div ref={box} role="region" aria-label="Map of the results" className="isolate z-0 h-80 w-full overflow-hidden rounded-panel lg:h-[42rem]" />;
 }
 

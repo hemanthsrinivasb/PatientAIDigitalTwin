@@ -1,9 +1,10 @@
 "use client";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
+import { Dust, PointerEffects } from "./dust";
 
 const LINES = 9;
-/** A globe of meridians behind the workspace. It turns a little when the page changes, and is still otherwise. */
+/** A globe of meridians behind the workspace. It turns when the page changes; points of light drift in front of it. */
 export function Field() {
   const path = usePathname();
   // The same page always shows the same side.
@@ -14,6 +15,7 @@ export function Field() {
         {Array.from({ length: LINES }, (_, i) => { const rx = Math.abs(Math.cos(((i + turn) / LINES) * Math.PI)) * 480; return <motion.ellipse key={i} ry={480} initial={false} animate={{ rx }} transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }} />; })}
         {[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((h) => <ellipse key={h} cy={h * 480} rx={Math.sqrt(1 - h * h) * 480} ry={Math.sqrt(1 - h * h) * 70} />)}
       </svg>
+      <Dust className="opacity-70" /><PointerEffects />
     </div>
   );
 }

@@ -1,27 +1,20 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, Bone, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, MathUtils, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RingGeometry, Scene, SkinnedMesh,
-  SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, DirectionalLight, DoubleSide, Group, HemisphereLight, MathUtils, Mesh,
+  MeshBasicMaterial, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Raycaster, RingGeometry, Scene, type SkinnedMesh,
+  SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Side, Spot } from "./body";
 import type { Tone } from "./person";
-import { type ScanKind, scanUniforms, survey } from "./scan";
+import { type Entry, Rig } from "./rig";
+import { scanUniforms } from "./scan";
 
-interface Entry { height: number; outfit: string; normal: string; shoes: string; hair: string; hairColour: string; brows: string; skin: string; sites: Record<string, { bone: string; at: [number, number, number] }> }
 export interface Pinned { x: number; y: number; behind: boolean }
 /** A named finding, or any point on the body. */
 export type Target = string | Spot;
 export interface Hit extends Spot { region: string; side: Side | null }
 
-const ROOT = "/avatars";
-let manifest: Promise<Record<string, Entry>> | null = null;
-const readManifest = () => (manifest ??= fetch(`${ROOT}/manifest.json`).then((r) => { if (!r.ok) throw new Error("No avatars"); return r.json(); }).catch((e) => { manifest = null; throw e; }));
-
 const { damp, lerp, clamp, smoothstep } = MathUtils;
-const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-const q = new Quaternion();
 
 /** One animated person on a small stage. Moves with bones, so nothing is pre-recorded. */
 export class AvatarStage {
@@ -30,20 +23,15 @@ export class AvatarStage {
   private camera = new PerspectiveCamera(26, 1, 0.1, 30);
   private turntable = new Group();
   private floor: Mesh; private ring: Mesh; private rim: DirectionalLight;
-  private bones: Record<string, Bone> = {};
-  private faces: SkinnedMesh[] = [];
-  private skin: MeshStandardMaterial | null = null;
+  private rig = new Rig(); private bones = this.rig.bones; private skins = this.rig.skins;
   private entry: Entry | null = null;
   private clip = new Plane(new Vector3(0, -1, 0), 100);
-  private rest = { L: 0, R: 0 }; private fore = { L: 0, R: 0 }; private leg = { L: 0, R: 0 };
-  private textures: Texture[] = [];
   private frame = 0; private last = 0; private time = 0; private gone = false; private running = false;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
   private yaw = { now: -0.35, goal: 0, speed: 0, held: false };
   private view = { focus: new Vector3(0, 0.9, 0), distance: 5, goal: new Vector3(0, 0.9, 0), far: 5 };
   private site: Spot | null = null;
-  private skins: SkinnedMesh[] = []; private hair: MeshStandardMaterial | null = null;
-  private wave = { at: -10 }; private smile = 0; private blinkAt = 1.5; private reveal = 0;
+  private wave = { at: -10 }; private smile = 0; private reveal = 0;
   private size = { w: 1, h: 1 };
   // The survey look. 1 and above: all natural. 0 and below: all contour lines. Between: the scan line, as a share of the height.
   private scan = scanUniforms(); private level = { now: 1.15, goal: 1.15 }; private halo: Mesh;
@@ -78,77 +66,21 @@ export class AvatarStage {
     this.scene.add(this.floor, this.ring, this.halo);
   }
 
-  private async texture(name: string, colour = true) {
-    const map = await new TextureLoader().loadAsync(`${ROOT}/textures/${name}.webp`);
-    map.flipY = false; map.colorSpace = colour ? SRGBColorSpace : NoColorSpace; map.anisotropy = 8;
-    if (this.gone) map.dispose(); else this.textures.push(map);
-    return map;
-  }
-
   async load(key: string, tone: Tone) {
-    const entry = (await readManifest())[key];
-    if (!entry) throw new Error(`No avatar ${key}`);
-    const [model, skin, outfit, normal, shoes, hair, brows, lashes, eyes] = await Promise.all([
-      new GLTFLoader().loadAsync(`${ROOT}/${key}.glb`), this.texture(`${entry.skin}-${tone}`), this.texture(entry.outfit), this.texture(entry.normal, false),
-      this.texture(entry.shoes), this.texture(entry.hair), this.texture(entry.brows), this.texture("lashes"), this.texture("eyes")]);
-    if (this.gone) return;
-    const planes = [this.clip], strands = new Color(entry.hairColour);
-    const cutout = { alphaTest: 0.35, side: DoubleSide, alphaToCoverage: true, clippingPlanes: planes };
-    const paint: Record<string, MeshStandardMaterial> = {
-      skin: this.skin = new MeshStandardMaterial({ map: skin, roughness: 0.56, clippingPlanes: planes }),
-      outfit: new MeshStandardMaterial({ map: outfit, normalMap: normal, roughness: 0.86, side: DoubleSide, clippingPlanes: planes }),
-      shoes: new MeshStandardMaterial({ map: shoes, roughness: 0.6, side: DoubleSide, clippingPlanes: planes }),
-      eyes: new MeshStandardMaterial({ map: eyes, roughness: 0.12, clippingPlanes: planes, transparent: true, alphaTest: 0.1 }),
-      hair: new MeshStandardMaterial({ map: hair, color: strands, roughness: 0.62, ...cutout }),
-      brows: new MeshStandardMaterial({ map: brows, color: strands, roughness: 0.9, transparent: true, depthWrite: false, clippingPlanes: planes }),
-      lashes: new MeshStandardMaterial({ map: lashes, color: "#1a1212", roughness: 0.9, ...cutout }),
-    };
-    const looks: Record<string, ScanKind> = { hair: "strands", brows: "none", lashes: "none" };
-    for (const [name, material] of Object.entries(paint)) survey(material, looks[name] ?? "body", this.scan);
-    this.scan.uTall.value = entry.height;
-    this.hair = paint.hair;
-    model.scene.traverse((node) => {
-      if (node instanceof Bone) this.bones[node.name] = node;
-      if (node instanceof SkinnedMesh) {
-        const name = (node.material as MeshStandardMaterial).name;
-        (node.material as MeshStandardMaterial).dispose();
-        node.material = paint[name]; node.frustumCulled = false;
-        this.skins.push(node);
-        if (node.morphTargetInfluences?.length) this.faces.push(node);
-      }
-    });
-    this.turntable.add(model.scene);
-    this.entry = entry;
-    // The models stand with their arms out; measure how far each arm must drop to hang naturally.
+    if (!(await this.rig.load(key, tone, { planes: [this.clip], scan: this.scan }))) return;
+    const entry = this.entry = this.rig.entry!;
+    this.turntable.add(this.rig.group);
     this.scene.updateMatrixWorld(true);
-    const slant = (from: string, to: string) => { const d = this.spot(to).sub(this.spot(from)); return Math.atan2(d.x, -d.y); };
-    for (const side of ["L", "R"] as const) {
-      const out = side === "L" ? 1 : -1;
-      this.rest[side] = out * 0.13 - slant(`upperarm01_${side}`, `lowerarm01_${side}`);
-      this.fore[side] = out * 0.05 - slant(`lowerarm01_${side}`, `wrist_${side}`) - this.rest[side];
-      this.leg[side] = out * 0.05 - slant(`upperleg01_${side}`, `foot_${side}`);
-      this.set(`upperleg01_${side}`, 0, 0, this.leg[side]); this.set(`foot_${side}`, 0, 0, -this.leg[side]);
-    }
-    // Straighter legs reach lower, so lift the person back onto the floor.
-    const before = this.spot("foot_L").y;
-    this.scene.updateMatrixWorld(true);
-    model.scene.position.y = before - this.spot("foot_L").y;
     this.floor.scale.setScalar(0.55 + entry.height * 0.3);
     this.reveal = this.still ? 1 : 0;
-    this.blinkAt = 2.2;
     this.wave.at = this.still ? -10 : 1.5;
     this.frameBody(true);
     this.resize();
   }
 
-  private spot(bone: string) { return this.bones[bone].getWorldPosition(new Vector3()); }
+  private spot(bone: string) { return this.rig.spot(bone); }
 
-  async setTone(tone: Tone) {
-    if (!this.entry || !this.skin) return;
-    const map = await this.texture(`${this.entry.skin}-${tone}`);
-    if (this.gone) return;
-    this.skin.map = map; this.skin.needsUpdate = true; this.once();
-  }
+  async setTone(tone: Tone) { if (await this.rig.setTone(tone)) this.once(); }
 
   resize() {
     const box = this.canvas.parentElement!.getBoundingClientRect();
@@ -188,7 +120,7 @@ export class AvatarStage {
   private joint(bone: string) { return this.turntable.worldToLocal(this.spot(bone)); }
   private depth() { return this.joint("spine03").z; }
   private hit(ray: Raycaster, hair = true) {
-    const meshes = hair ? this.skins : this.skins.filter((m) => m.material !== this.hair);
+    const meshes = hair ? this.skins : this.skins.filter((m) => m.material !== this.rig.hair);
     for (const mesh of meshes) mesh.computeBoundingSphere();
     return ray.intersectObjects(meshes, false)[0];
   }
@@ -286,13 +218,10 @@ export class AvatarStage {
     this.frame = requestAnimationFrame(this.tick);
   };
 
-  private set(name: string, x = 0, y = 0, z = 0) {
-    const bone = this.bones[name];
-    if (bone) bone.quaternion.setFromAxisAngle(Z, z).multiply(q.setFromAxisAngle(Y, y)).multiply(q.setFromAxisAngle(X, x));
-  }
+  private set(name: string, x = 0, y = 0, z = 0) { this.rig.set(name, x, y, z); }
   private pose(step: number) {
     const t = this.time, breath = Math.sin(t * 1.5), sway = Math.sin(t * 0.55), drift = Math.sin(t * 0.37 + 1);
-    const { look } = this;
+    const { look, rig: { rest, fore } } = this;
     look.x = damp(look.x, look.tx, 5, step); look.y = damp(look.y, look.ty, 5, step);
     this.set("spine05", 0, sway * 0.015, sway * 0.012);
     this.set("spine03", -0.006 * breath, look.x * 0.05, -sway * 0.01);
@@ -304,23 +233,18 @@ export class AvatarStage {
     // 0 to 1 and back: how much of the right arm belongs to the greeting.
     const w = t - this.wave.at, up = smoothstep(w, 0, 0.55) * (1 - smoothstep(w, 1.75, 2.35));
     for (const side of ["L", "R"] as const) {
-      const out = side === "L" ? 1 : -1, hang = this.rest[side] + out * (0.015 * breath + 0.01 * sway), raise = side === "R" ? up : 0;
+      const out = side === "L" ? 1 : -1, hang = rest[side] + out * (0.015 * breath + 0.01 * sway), raise = side === "R" ? up : 0;
       this.set(`clavicle_${side}`, 0, 0, out * 0.012 * breath + raise * -0.12);
       this.set(`shoulder01_${side}`, 0, 0, hang * 0.12 * (1 - raise));
-      this.set(`upperarm01_${side}`, 0.03 + raise * -0.25, 0, lerp(hang * 0.88, this.rest.R - 1.0, raise));
-      this.set(`lowerarm01_${side}`, -0.2 * (1 - raise), 0, lerp(this.fore[side], -1.72 + Math.sin(w * 11) * 0.26, raise));
+      this.set(`upperarm01_${side}`, 0.03 + raise * -0.25, 0, lerp(hang * 0.88, rest.R - 1.0, raise));
+      this.set(`lowerarm01_${side}`, -0.2 * (1 - raise), 0, lerp(fore[side], -1.72 + Math.sin(w * 11) * 0.26, raise));
       this.set(`lowerarm02_${side}`, 0, raise * -0.5, 0);
       this.set(`wrist_${side}`, 0, 0, raise * Math.sin(w * 11 - 0.6) * 0.18);
       // Relaxed fingers curl a little, more towards the small finger. They open for the greeting.
       for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) this.set(`finger${f}_${j}_${side}`.replace(/_(\d)_/, "-$1_"), 0, 0, -out * (0.1 + f * 0.035) * (1 - raise));
     }
 
-    let shut = 0;
-    if (t > this.blinkAt) { shut = Math.sin(clamp((t - this.blinkAt) / 0.17, 0, 1) * Math.PI); if (t > this.blinkAt + 0.17) this.blinkAt = t + 1.8 + Math.random() * 3.6; }
-    for (const face of this.faces) {
-      face.morphTargetInfluences![0] = shut;
-      face.morphTargetInfluences![1] = damp(face.morphTargetInfluences![1], Math.max(this.smile, up) * 0.9, 6, step);
-    }
+    this.rig.face(t, step, Math.max(this.smile, up));
   }
 
   private draw(step: number) {
@@ -369,7 +293,7 @@ export class AvatarStage {
   dispose() {
     this.gone = true; this.stop();
     this.scene.traverse((node) => { if (node instanceof Mesh) { node.geometry.dispose(); for (const m of [node.material].flat()) m.dispose(); } });
-    this.textures.forEach((t) => t.dispose()); this.scene.environment?.dispose();
+    this.rig.dispose(); this.scene.environment?.dispose();
     this.renderer.dispose(); this.renderer.forceContextLoss();
   }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "@/lib/motion";
 import clsx from "clsx";
 import { ArrowRight, MessageCircleQuestion, Send, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -23,7 +24,7 @@ const CARERS = ["DOCTOR", "NURSE", "CARE_COORDINATOR", "CAREGIVER"];
 /** Waits until the page has loaded the section, then scrolls to it and marks it for a moment.
  *  What loads above it can push it away again, so it is followed until it stays put or the person scrolls. */
 function reach(section: string) {
-  const started = Date.now(), smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches, moves = ["wheel", "touchstart", "keydown", "pointerdown"];
+  const started = Date.now(), smooth = !isStill(), moves = ["wheel", "touchstart", "keydown", "pointerdown"];
   let marked: HTMLElement | null = null, settled = 0, last = NaN, stopped = false;
   const stop = () => { stopped = true; moves.forEach((m) => removeEventListener(m, stop, true)); };
   const look = () => {

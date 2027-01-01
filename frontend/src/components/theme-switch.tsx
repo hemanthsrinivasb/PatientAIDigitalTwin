@@ -1,4 +1,6 @@
 "use client";
+import { Pause, Sparkles } from "lucide-react";
+import { useMotion } from "@/lib/motion";
 import clsx from "clsx";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -38,6 +40,18 @@ export function ThemeChoices() {
             <Icon className="size-5 shrink-0" aria-hidden />{label}
           </button>
         );
+      })}
+    </div>
+  );
+}
+export function MotionChoices() {
+  const { choice, setChoice } = useMotion(), ready = useReady();
+  return (
+    <div role="radiogroup" aria-label="Motion" className="grid gap-2 sm:grid-cols-3">
+      {([["full", "Full", Sparkles], ["calm", "Calm", Pause]] as const).map(([value, label, Icon]) => {
+        const on = ready && choice === value;
+        return <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setChoice(value)}
+          className={clsx("press flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-left font-semibold transition-colors", on ? "border-haem bg-haem-soft text-ink" : "border-line bg-surface text-muted hover:border-haem hover:text-ink")}><Icon className="size-5 shrink-0" aria-hidden />{label}</button>;
       })}
     </div>
   );

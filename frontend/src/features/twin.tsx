@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "@/lib/motion";
 import { Download, Pause, Play, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -146,7 +147,7 @@ function FactForm({ patientId, fact, onClose }: { patientId: number; fact?: Item
 /** On a phone the figure is above the list, so it is brought back into view. */
 function showBody() {
   const body = document.getElementById("body-view"), at = body?.getBoundingClientRect();
-  if (at && (at.bottom < 200 || at.top > innerHeight - 200)) body!.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (at && (at.bottom < 200 || at.top > innerHeight - 200)) body!.scrollIntoView({ behavior: isStill() ? "auto" : "smooth", block: "start" });
 }
 
 export function TwinView({ patientId }: { patientId: number }) {

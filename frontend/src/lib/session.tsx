@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient
 import { MotionConfig } from "motion/react";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useMotion } from "./motion";
 import { api, ApiError, onSessionEnd, refreshSession, setToken } from "./api";
 import type { Me } from "./types";
 import { Toaster, useToast } from "@/components/toast";
@@ -45,9 +46,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       },
     },
   }));
+  const calm = useMotion().choice === "calm";
   return (
     <QueryClientProvider client={client}>
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={calm ? "always" : "user"}>
         <Toaster><SessionProvider>{children}</SessionProvider></Toaster>
       </MotionConfig>
     </QueryClientProvider>

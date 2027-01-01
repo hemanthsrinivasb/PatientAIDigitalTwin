@@ -2,7 +2,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Empty, Field, Input, Load, Modal, Notice, PageHead, Pager, Section, Select, Switch, Textarea, toneOf } from "@/components/ui";
-import { ThemeChoices } from "@/components/theme-switch";
+import { MotionChoices, ThemeChoices } from "@/components/theme-switch";
 import { api } from "@/lib/api";
 import { day, isoDay, moment, words } from "@/lib/format";
 import { useAction, useGet, useMe, useSession } from "@/lib/session";
@@ -81,7 +81,7 @@ export function SettingsView() {
   const end = useAction((id: number) => api(`/auth/sessions/${id}`, "DELETE"), "Device signed out");
   const device = (ua: string) => `${/Edg/.test(ua) ? "Edge" : /Chrome/.test(ua) ? "Chrome" : /Firefox/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "A browser"} on ${/Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac/.test(ua) ? "Mac" : "another device"}`;
   return <><PageHead title="Settings" /><div className="space-y-5"><Section title="Profile"><ProfileForm /></Section>
-    <Section title="Appearance"><p className="-mt-2 mb-4 text-muted">Saved in this browser. &ldquo;Same as this device&rdquo; follows the light or dark setting of your system.</p><ThemeChoices /></Section>
+    <Section title="Appearance"><p className="-mt-2 mb-4 text-muted">Saved in this browser. &ldquo;Same as this device&rdquo; follows the light or dark setting of your system.</p><ThemeChoices /><h3 className="mb-2 mt-7 text-lg">Motion</h3><p className="mb-4 text-muted">&ldquo;Calm&rdquo; keeps the people, particles and panels still. If your device asks for less motion, everything is calm already.</p><MotionChoices /></Section>
     <Section title="Password"><form className="grid max-w-xl gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const target = e.currentTarget, f = new FormData(target); if (f.get("new") !== f.get("again")) return setError("The two passwords differ."); setError(""); password.mutate(f, { onSuccess: () => target.reset() }); }}><Field label="Current password" className="sm:col-span-2"><Input type="password" name="current" required autoComplete="current-password" /></Field><Field label="New password" hint="10 or more characters, with upper case, lower case and a number."><Input type="password" name="new" required minLength={10} autoComplete="new-password" /></Field><Field label="Repeat new password" error={error}><Input type="password" name="again" required autoComplete="new-password" /></Field><Button type="submit" busy={password.isPending} className="w-fit">Change password</Button></form></Section>
     <Section title="Two-step sign-in"><Mfa /></Section>
     <Section title="Signed-in devices"><Load query={sessions}>{(l) => <ul className="divide-y divide-line">{l.map((s) => <li key={s.session_id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0"><span><b>{device(s.device ?? "")}</b>{s.current && " (this one)"}<br /><span className="text-sm text-muted">{s.ip_address}, last used {moment(s.last_used_at)}</span></span>{!s.current && <Button small variant="danger" onClick={() => end.mutate(s.session_id)}>Sign out</Button>}</li>)}</ul>}</Load></Section>

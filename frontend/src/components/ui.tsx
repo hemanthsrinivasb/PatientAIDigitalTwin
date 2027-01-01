@@ -1,11 +1,13 @@
 "use client";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, CircleAlert, LoaderCircle, X } from "lucide-react";
-import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView } from "motion/react";
 import { Dialog as Radix, Switch as RadixSwitch } from "radix-ui";
 import { Children, cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useStill } from "@/lib/motion";
 import type { Paged } from "@/lib/types";
+import { Words } from "./words";
 
 const VARIANTS = {
   primary: "bg-action text-white hover:bg-action-hover",
@@ -19,7 +21,7 @@ export const buttonClass = (variant: keyof typeof VARIANTS = "primary", small = 
   small ? "min-h-9 px-3.5 py-1.5 text-sm pointer-coarse:min-h-11" : "min-h-12 px-5 py-2.5", VARIANTS[variant]);
 export function Button({ variant = "primary", busy, small, className, children, disabled, type = "button", ...rest }: ButtonProps) {
   return (
-    <button type={type} disabled={disabled || busy} aria-busy={busy} className={clsx(buttonClass(variant, small), className)} {...rest}>
+    <button type={type} disabled={disabled || busy} aria-busy={busy} className={clsx(buttonClass(variant, small), variant === "primary" && !small && "magnet", className)} {...rest}>
       {busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}{children}
     </button>
   );
@@ -67,7 +69,7 @@ export function toneOf(status?: string | null): Tone {
 export function PageHead({ title, children, lead, big, icon }: { title: string; lead?: React.ReactNode; children?: React.ReactNode; big?: boolean; icon?: React.ReactNode }) {
   return (
     <header className={clsx("mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5", children && !lead && !big && "lg:pt-7")}>
-      <div className="flex items-center gap-4">{icon}<div><h1 className={big ? "text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.98] lg:pr-40" : "text-[clamp(2rem,4vw,3rem)]"}>{title}</h1>{lead && <p className="mt-3 max-w-[58ch] text-lg text-muted">{lead}</p>}</div></div>
+      <div className="flex items-center gap-4">{icon}<div><h1 className={big ? "text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.98] lg:pr-40" : "text-[clamp(2rem,4vw,3rem)]"}><Words>{title}</Words></h1>{lead && <p className="mt-3 max-w-[58ch] text-lg text-muted">{lead}</p>}</div></div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
   );
@@ -77,7 +79,7 @@ export const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g
 /** "panel" stands out from the page; "plain" is separated by a rule only, for supporting content. */
 export function Section({ title, action, children, className, id, plain }: { id?: string; title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; plain?: boolean }) {
   return (
-    <section id={id ?? (title && slug(title))} className={clsx("min-w-0 scroll-mt-20", plain ? "border-t border-ink/20 pt-5" : "rounded-panel bg-surface p-5 sm:p-7", className)}>
+    <section id={id ?? (title && slug(title))} className={clsx("enter min-w-0 scroll-mt-20", plain ? "border-t border-ink/20 pt-5" : "glow rounded-panel bg-surface p-5 sm:p-7", className)}>
       {(title || action) && <div className="mb-5 flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">{title}</h2>{action}</div>}
       {children}
     </section>
@@ -86,7 +88,7 @@ export function Section({ title, action, children, className, id, plain }: { id?
 export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-2 text-muted">
-      <svg viewBox="0 0 28 28" className="nudge mt-0.5 size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><ellipse cx="14" cy="14" rx="12" ry="12" opacity=".5" /><ellipse cx="14" cy="14" rx="6.5" ry="12" opacity=".5" /><ellipse cx="14" cy="14" rx="2" ry="12" stroke="var(--color-eosin)" /></svg>
+      <svg viewBox="0 0 28 28" className="globe mt-0.5 size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><ellipse cx="14" cy="14" rx="12" ry="12" opacity=".5" /><ellipse cx="14" cy="14" rx="6.5" ry="12" opacity=".5" /><ellipse cx="14" cy="14" rx="2" ry="12" stroke="var(--color-eosin)" /></svg>
       <div className="flex flex-col items-start gap-3"><p className="max-w-[60ch]">{children}</p>{action}</div>
     </div>
   );
@@ -153,7 +155,7 @@ export function Modal({ open, onClose, title, description, children, wide }: { o
 
 /** A number that counts up from zero when it first comes into view. */
 export function CountUp({ value, className }: { value: number | null | undefined; className?: string }) {
-  const ref = useRef<HTMLSpanElement>(null), seen = useInView(ref, { once: true }), still = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null), seen = useInView(ref, { once: true }), still = useStill();
   useEffect(() => {
     const el = ref.current;
     if (!el || value == null) return;
